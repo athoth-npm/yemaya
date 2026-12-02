@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Yemaya runtime / state (keep configs out of the repo)
+.yemaya/
+scratch/
+
+# Agent working files (local notes / memory — NOT part of the distributable package,
+# and may reference local projects, hosts or credentials)
+AGENTS.md
+MEMORY.md
+MEMORY_*.md
+
+# Build artifacts (the Make/ contract outputs)
+bin/
+debug/
+tmp/
+*.o
+*.obj
+*.so
+*.dll
+*.a
+*.exe
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
