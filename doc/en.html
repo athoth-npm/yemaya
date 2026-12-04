@@ -30,6 +30,14 @@
   th{background:var(--panel)}
   .note{border-left:3px solid var(--acc);background:var(--panel);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
   .ok{color:#5ad19a}.warn{color:#e5c07b}
+  .vflow{margin:16px 0;max-width:820px}
+  .vstep{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px}
+  .vstep b{color:var(--ink)}
+  .vstep small{display:block;color:var(--mut);margin-top:2px;font-size:12.5px}
+  .varrow{text-align:center;color:var(--acc);padding:3px 0;font-size:13px;line-height:1.3}
+  .varrow span{color:var(--mut);font-size:12px}
+  .duo{display:flex;gap:10px;max-width:820px;flex-wrap:wrap}
+  .duo .vstep{flex:1;min-width:220px}
   footer{padding:24px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
 </style>
 </head>
@@ -43,9 +51,11 @@
 <nav>
   <a href="#examples">Examples (start here)</a>
   <a href="#overview">Overview</a>
+  <a href="#fits">How it all fits</a>
   <a href="#install">Installation</a>
   <a href="#config">Configuration</a>
   <a href="#contract">Build contract</a>
+  <a href="#adopt">Adopt a project</a>
   <a href="#commands">Commands</a>
   <a href="#run">The run loop</a>
   <a href="#stacks">Stacks</a>
@@ -83,7 +93,7 @@ YEMAYA_HOME=.yemaya yemaya build-test --project calc  # build + tests</code></pr
    → gate    (human by default, or --auto-approve)
    → re-test (patch applied to a trial scratch)
    → loop until goal met / no defect / convergence / max-it</code></pre>
-  <p>It is <strong>agnostic</strong>: multiple build <em>adapters</em> (C/C++ + <code>Make/</code>, plus JS / Node / Python) and <em>VCS</em> backends (SVN, Git).</p>
+  <p>It is <strong>agnostic</strong>: multiple build <em>adapters</em> (C/C++ + <code>Make/</code>, plus JS / Node / Python) and <em>VCS</em> backends (SVN, Git). See <a href="#fits">How it all fits together</a> for the big picture and <a href="#run">The run loop</a> for the detailed diagram.</p>
   <ul>
     <li><strong>Zero third-party Python dependencies</strong> — pure standard library, Python ≥ 3.10.</li>
     <li><strong>Isolated builds</strong> — generated <code>bin/</code>, <code>tmp/</code>, <code>include/</code> are never copied in, so a stale binary can't mask a rebuild.</li>
@@ -91,6 +101,57 @@ YEMAYA_HOME=.yemaya yemaya build-test --project calc  # build + tests</code></pr
     <li><strong>Observable</strong> — every step traced; each <code>run</code> appends a JSON journal.</li>
   </ul>
 </section>
+
+
+<section id="fits">
+  <h2>How it all fits together</h2>
+  <p>Three things stay independent — keeping them separate is what makes yemaya portable:</p>
+  <ol>
+    <li><strong>yemaya</strong> — the tool. A Python package, distributed via <strong>GitHub / pip</strong>.</li>
+    <li><strong>Your workspace</strong> — a directory that holds the <code>Make/</code> build master and one or more projects.</li>
+    <li><strong>The project VCS</strong> — each project is its own working copy (its own <strong>SVN</strong> repo internally, Git, or none).</li>
+  </ol>
+  <h3>The workspace layout</h3>
+  <pre><code>~/.yemaya/                        # Yemaya home (config only — no source)
+  config.toml                     #   workspace + build_on + [llm]
+  projets/&lt;name&gt;.toml             #   per-project config (adapter, vcs, steps…)
+  cycles/&lt;name&gt;.json              #   run journals (appended by `run`)
+
+&lt;workspace&gt;/                      # e.g. /home/user/share/Projects/work
+  Make/                           # build master (Makefile, setup, setup.bat, include/)
+  Common/                         # global headers (if any)
+  ProjA/                          # a project = a VCS working copy (its own SVN repo)
+  ProjB/</code></pre>
+  <h3>Where the <code>Make/</code> master comes from</h3>
+  <p>One master, <strong>one source of truth</strong>: <code>yemaya/templates/Make/</code> inside the package. Nothing is ever duplicated by hand:</p>
+  <div class="vflow">
+  <div class="vstep"><b>yemaya/templates/Make/</b> — in the wheel <small>the packaged source of truth (ships with pip install)</small></div>
+  <div class="varrow">↓ <span>yemaya init: installs it into a new workspace if missing</span></div>
+  <div class="vstep"><b>workspace/Make/</b> <small>internal workspaces: its own SVN repo (source of truth there)</small></div>
+  <div class="varrow">↓ <span>scratch copies the workspace master</span> &nbsp;·&nbsp; <span>fallback: template → scratch when the workspace has no Make/</span></div>
+  <div class="vstep"><b>scratch/Make/</b> <small>throwaway build copy — every build runs here</small></div>
+</div>
+  <ul>
+    <li><strong>External user</strong> (pip / clone): the workspace usually has no <code>Make/</code>. <code>yemaya init</code> installs it from the template; any build recovers it from the template into the scratch when it is missing. <code>pip install</code> alone is enough for C/C++.</li>
+    <li><strong>Internal workspace</strong>: the workspace's own <code>Make/</code> (its SVN repo) <strong>is</strong> the source of truth — the scratch copies from there; the packaged template is only a fallback.</li>
+  </ul>
+  <div class="note"><strong>Sync note (internal):</strong> the packaged <code>yemaya/templates/Make/</code> is a snapshot of the SVN <code>Make</code> master. When the SVN contract evolves, refresh the template so external users get the same master.</div>
+  <h3>GitHub (the tool) vs SVN (the projects)</h3>
+  <div class="duo" style="margin-bottom:6px">
+  <div class="vstep"><b>GitHub / PyPI — the yemaya tool</b><small>this repo, versioned in git, installed with pip</small></div>
+  <div class="vstep"><b>SVN — the internal projects</b><small>Make repo (the master) + one repo per project</small></div>
+</div>
+<div class="varrow">↓ <span>pip install / git clone &nbsp;·&nbsp; svn checkout (per project)</span></div>
+<div class="vstep"><b>your machine</b> <small>workspace = Make/ + project working copies</small></div>
+<div class="varrow">↓ <span>run: validated patch + svn commit, in the project's own directory (its own repo)</span></div>
+<div class="vstep"><b>the project's SVN repo</b> <small>yemaya never pushes to GitHub; project history stays in SVN</small></div>
+  <ul>
+    <li><strong>GitHub / PyPI</strong> hosts the <strong>tool</strong> (this repo). Versioned in git, installed with <code>pip</code>.</li>
+    <li><strong>SVN</strong> hosts the <strong>projects</strong> (and the <code>Make/</code> master internally). Each project is its own repo/working copy; the project toml sets <code>vcs = "svn"</code>, and every approved patch is <code>svn commit</code>-ed <strong>in the project directory</strong> — i.e. into that project's repo.</li>
+    <li>The two never mix: yemaya never pushes to GitHub on your behalf, and project history stays in SVN.</li>
+  </ul>
+</section>
+
 
 <section id="install">
   <h2>Installation</h2>
@@ -102,7 +163,7 @@ pip install "git+https://github.com/&lt;you&gt;/yemaya.git"</code></pre>
   <pre><code>git clone https://github.com/&lt;you&gt;/yemaya.git
 cd yemaya
 pip install -e .</code></pre>
-  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master is <strong>packaged in the wheel</strong> (<code>yemaya/templates/Make/</code>), so <code>pip install</code> alone is enough for C/C++ — <code>yemaya init</code> installs <code>Make/</code> into your workspace automatically. Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
+  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master lives in <strong>one place: <code>yemaya/templates/Make/</code> inside the package</strong> (the single source of truth) — <code>pip install</code> alone is enough for C/C++. Builds pick the master up from that template whenever the workspace has no <code>Make/</code> (the examples rely on this); <code>yemaya init</code> can also install it into a new workspace. Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
   <h3>System dependencies (per stack)</h3>
   <table>
     <tr><th>Stack</th><th>Runtime needed</th></tr>
@@ -139,7 +200,7 @@ root = ""                   # empty = system temp (a LOCAL disk). Override to re
   <pre><code>name   = "calc"
 path   = "calc"
 adapter = "c_make"
-vcs    = "none"
+vcs    = "none"             # "svn" | "git" | "none"
 shared = true
 
 [build]
@@ -160,31 +221,62 @@ max_retries    = 2</code></pre>
 
 <section id="contract">
   <h2>The build contract (<code>Make/</code> + <code>TARGET_DEPS</code> + <code>MAKE_CMD</code>)</h2>
-  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). The master's <strong>single source of truth is <code>yemaya/templates/Make/</code> in the package</strong>: when the workspace has no <code>Make/</code>, builds recover it from the template (the examples work that way); <code>yemaya init</code> can also install it into a new workspace. On the <code>c-calc</code> files:</p>
-  <ol>
-    <li><code>Make/setup &lt;mode&gt;</code> <strong>exports</strong> a session variable:
-      <pre><code>export MAKE_CMD="@make --no-print-directory -f &lt;Make&gt;/Makefile &quot;TARGET_DEPS=$^&quot;"</code></pre>
-      <code>$^</code> is <em>not</em> a bash parameter — bash leaves it literal, so make expands it as the "prerequisites" automatic variable inside each recipe.</li>
-    <li>Each project Makefile delegates to the master via <code>$(MAKE_CMD)</code>. <code>c-calc/calc/Makefile</code>:
-      <pre><code>calc.so:
-	$(MAKE_CMD) calc.so "SRC=calc_ops.c" "MANIFEST=calc_ops.h"</code></pre>
-      and <code>c-calc/calc/test/Makefile</code>:
-      <pre><code>test: ../debug/bin/calc.so ../include/calc_ops.h
-	$(MAKE_CMD) test_calc "SRC=test_calc.c"</code></pre></li>
-    <li>The master turns <code>TARGET_DEPS</code> into flags: <code>include/*.h</code> → <code>-I…</code> (and copies external headers), <code>…/bin/*.so</code> → <code>-L… -l&lt;name&gt;&lt;bits&gt;</code> (so the test links <code>libcalc64.so</code>), generates a public header with a computed <code>__OWNER__</code>, and emits <code>bin/&lt;name&gt;&lt;bits&gt;</code> / <code>bin/lib&lt;name&gt;&lt;bits&gt;.so</code>.</li>
-  </ol>
-  <div class="note">The variable is a <strong>session</strong> export, so each build step runs in its own shell (<code>source Make/setup &lt;mode&gt; && … && make &lt;target&gt;</code>). It is named <strong><code>MAKE_CMD</code></strong> (not <code>MAKE</code>) on purpose: self-documenting, and it does <em>not</em> clobber make's built-in <code>$(MAKE)</code> (still used by the master for sub-directory recursion).</div>
+  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). The master's <strong>single source of truth is <code>yemaya/templates/Make/</code> in the package</strong>: when the workspace has no <code>Make/</code>, builds recover it from the template (the examples work that way); <code>yemaya init</code> can also install it into a new workspace.</p>
+  <h3>How <code>MAKE_CMD</code> works</h3>
+  <div class="vflow">
+  <div class="vstep"><b>1 · Make/setup &lt;mode&gt;</b> <small>sourced in a FRESH shell per build step</small></div>
+  <div class="varrow">↓ <span>exports a session variable</span></div>
+  <div class="vstep"><code>MAKE_CMD = "make --no-print-directory -f &lt;Make&gt;/Makefile \"TARGET_DEPS=$^\""</code><small>$^ is literal to bash — make expands it as the "prerequisites" variable in each recipe</small></div>
+  <div class="varrow">↓ <span>project Makefile delegates</span></div>
+  <div class="vstep"><code>calc.so:<br>&nbsp;&nbsp;$(MAKE_CMD) calc.so "SRC=calc_ops.c" "MANIFEST=calc_ops.h"</code></div>
+  <div class="varrow">↓ <span>the sub-make re-reads the MASTER with TARGET_DEPS = the rule's prerequisites</span></div>
+  <div class="vstep"><b>Make/Makefile (master)</b>
+    <small>include/*.h deps → <code>-I&lt;dir&gt;</code> &nbsp;·&nbsp; …/bin/*.so deps → <code>-L&lt;dir&gt; -l&lt;name&gt;&lt;bits&gt;</code><br>
+    generates <code>include/&lt;hdr&gt;</code> (public header, <code>__OWNER__</code>) &nbsp;·&nbsp; emits <code>bin/&lt;name&gt;&lt;bits&gt;</code>, <code>bin/lib&lt;name&gt;&lt;bits&gt;.so</code></small></div>
+</div>
+  <ul>
+    <li><code>$^</code> is <em>not</em> a bash parameter — bash leaves it literal, so <strong>make</strong> expands it as the automatic "prerequisites" variable inside each recipe.</li>
+    <li>The variable is a <strong>session</strong> export, so each build step runs in its own shell (<code>source Make/setup &lt;mode&gt; && … && make &lt;target&gt;</code>). That is why the project toml lists <code>steps</code> as a sequence: <code>[["calc","calc.so"], ["calc/test","test"]]</code>.</li>
+    <li>The name is <strong><code>MAKE_CMD</code></strong> (not <code>MAKE</code>) on purpose: self-documenting, and it does <em>not</em> clobber make's built-in <code>$(MAKE)</code> (still used by the master for sub-directory recursion).</li>
+  </ul>
+  <h3>On the <code>c-calc</code> files</h3>
+  <pre><code># c-calc/calc/Makefile
+calc.so:
+	$(MAKE_CMD) calc.so "SRC=calc_ops.c" "MANIFEST=calc_ops.h"
+
+# c-calc/calc/test/Makefile
+test: ../debug/bin/calc.so ../include/calc_ops.h
+	$(MAKE_CMD) test_calc "SRC=test_calc.c"</code></pre>
+  <p>The master turns <code>TARGET_DEPS</code> into flags: <code>include/*.h</code> → <code>-I…</code> (and copies external headers), <code>…/bin/*.so</code> → <code>-L… -l&lt;name&gt;&lt;bits&gt;</code> (so the test links <code>libcalc64.so</code>), generates a public header with a computed <code>__OWNER__</code>, and emits <code>bin/&lt;name&gt;&lt;bits&gt;</code> / <code>bin/lib&lt;name&gt;&lt;bits&gt;.so</code>.</p>
   <div class="note"><strong>windows/POSIX:</strong> the <code>.so</code> files gcc produces are PE DLLs, and MinGW's <code>ld</code> resolves <code>-l&lt;name&gt;</code> only against an import library. The master emits a companion <code>lib&lt;name&gt;&lt;bits&gt;.a</code> next to each <code>.so</code> (gated on <code>MAKE_PE_LIBS</code>, a no-op on native Linux).</div>
+</section>
+
+<section id="adopt">
+  <h2>Adopting an existing project</h2>
+  <p>yemaya <strong>adopts</strong> an existing project — it never rewrites it:</p>
+  <ol>
+  <li><code>yemaya init --workspace &lt;ws&gt; --project &lt;name&gt; --adapter c_make --vcs svn</code>
+      — mode <strong>adoption</strong>: existing sources and Makefiles are <strong>KEPT</strong>;
+      writes <code>~/.yemaya/projets/&lt;name&gt;.toml</code> and appends a technical section to
+      <code>&lt;name&gt;/AGENTS.md</code>.</li>
+  <li><strong>Align <code>steps</code></strong> in the toml with the real Makefile targets
+      (init warns when the Makefile pre-existed; each entry is <code>[dir, make-target]</code>).</li>
+  <li><code>yemaya check --project &lt;name&gt;</code> — env, adapter, VCS, LLM.</li>
+  <li><code>yemaya build-test --project &lt;name&gt;</code> — the VERT/ROUGE baseline (no LLM).</li>
+  <li><code>yemaya run --project &lt;name&gt;</code> — the goal-oriented cycle (diagram above).</li>
+</ol>
+<div class="note">The project's <code>AGENTS.md</code> is read by the LLM agents (review + fix) — write the
+objective, the protected files, and the constraints there.</div>
 </section>
 
 <section id="commands">
   <h2>Commands</h2>
   <table>
     <tr><th>Command</th><th>LLM?</th><th>Purpose</th></tr>
-    <tr><td><code>init</code></td><td>no</td><td>Onboard a new project: writes the project TOML, installs <code>Make/</code> (C/C++), and a technical section in its <code>AGENTS.md</code>.</td></tr>
+    <tr><td><code>init</code></td><td>no</td><td>Onboard a <strong>new</strong> project (or <strong>adopt</strong> an existing one): writes the project TOML, installs <code>Make/</code> (C/C++, if missing), and a technical section in its <code>AGENTS.md</code>.</td></tr>
     <tr><td><code>check --project X</code></td><td>probe</td><td>Validate the environment (workspace, project, AGENTS.md, adapter, VCS, LLM, SSH). No build.</td></tr>
     <tr><td><code>build-test --project X</code></td><td><strong>no</strong></td><td>Build in a fresh scratch + run the suites. Prints log + JSON + <code>RESULTAT : VERT/ROUGE</code>. Exit 0/1.</td></tr>
-    <tr><td><code>run --project X</code></td><td><strong>yes</strong></td><td>The full goal-oriented cycle.</td></tr>
+    <tr><td><code>run --project X</code></td><td><strong>yes</strong></td><td>The full goal-oriented cycle (baseline → review → fix → gate → re-test → commit).</td></tr>
   </table>
   <pre><code>cd examples/c-calc
 YEMAYA_HOME=.yemaya yemaya check --project calc
@@ -195,8 +287,27 @@ YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approv
 
 <section id="run">
   <h2>The run loop</h2>
-  <p>Each iteration: build+test in a fresh scratch → LLM review → goal evaluation → LLM patch for the first blocking defect → gate → apply to a <strong>trial scratch</strong> + re-test. With <code>--dry-run</code> the workspace is <em>never</em> modified and no commit is made.</p>
-  <p><strong>Stop reasons:</strong> goal reached · no actionable defect · convergence (a handled defect reappears) · <code>max-it</code> reached.</p>
+  <p>Each iteration, step by step:</p>
+  <div class="vflow">
+  <div class="vstep"><b>1 · baseline</b> — fresh scratch: build + test <small>VERT/ROUGE, failures, warnings</small></div>
+  <div class="varrow">↓</div>
+  <div class="vstep"><b>2 · review (LLM)</b> <small>sources + failures + warnings + goal + AGENTS.md → findings [id, severity, file:line]</small></div>
+  <div class="varrow">↓ <span>if the goal is already met → STOP (journal)</span></div>
+  <div class="vstep"><b>3 · fix (LLM)</b> — unified patch for the first blocking finding</div>
+  <div class="varrow">↓</div>
+  <div class="vstep"><b>4 · gate</b> <small>"apply + commit? [o/N]" — human by default, or --auto-approve. Rejected → STOP (journal)</small></div>
+  <div class="varrow">↓ <span>approved</span></div>
+  <div class="vstep"><b>5 · trial</b> — patch in a TRIAL scratch → re-test <small>not VERT? feedback to the LLM → retry (max_retries)</small></div>
+  <div class="varrow">↓ <span>VERT</span></div>
+  <div class="vstep"><b>6 · commit</b> — patch + <code>svn commit</code> in the working copy <small>skipped entirely with --dry-run</small></div>
+  <div class="varrow">↓</div>
+  <div class="vstep"><b>7 · journal</b> — entry in <code>cycles/&lt;name&gt;.json</code> → next iteration <small>until: goal met · no actionable finding · convergence · max-it</small></div>
+</div>
+  <ul>
+    <li>Builds are <strong>isolated</strong>: the baseline and the trial each use a throwaway scratch (project + <code>Make/</code> master copied in). The workspace is only modified by a validated patch.</li>
+    <li><code>--dry-run</code> skips the commit step entirely (no VCS commit) — the safest way to explore.</li>
+    <li><strong>Stop reasons:</strong> goal met · no actionable finding · convergence (a handled finding reappears) · <code>max-it</code> reached.</li>
+  </ul>
 </section>
 
 <section id="stacks">
@@ -244,7 +355,7 @@ YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approv
   orchestrator.py    # CLI + commands + the run loop
   config.py          # global + project TOML (YEMAYA_HOME aware)
   builders.py        # build/test bridge to adapters
-  scratch.py         # isolated scratch
+  scratch.py         # isolated scratch (project + Make/ master + referenced siblings)
   rapport.py         # result + warning parsing, VERT/ROUGE
   gates.py           # patch gates
   patch.py           # patch application
@@ -252,8 +363,8 @@ YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approv
   init_proj.py       # onboarding (CLI + wizard)
   adapters/          # c_make, js_pure, nodejs, python_proj (+ base)
   agents/            # review, coder, tester
-  vcs/               # svn, git (+ base)
-  templates/Make/    # the C/C++ build master (packaged in the wheel)
+  vcs/               # svn, git, none (+ base)
+  templates/Make/    # the C/C++ build master — packaged source of truth
 examples/
   c-calc/ py-calc/ js-calc/ node-calc/   # self-contained, runnable examples
 doc/                 # this documentation (en + fr)</code></pre>

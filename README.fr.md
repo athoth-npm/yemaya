@@ -76,14 +76,95 @@ projet, **aucun secret**), la seule prérequis est le runtime de la stack. Voir
 Chaque itération : build dans un scratch frais → tests → le LLM révise les sources +
 échecs + warnings face à l'objectif → le LLM produit un patch pour le premier défaut
 bloquant → une **gate** (humaine ou auto) l'approuve → application + re-test. Ça
-s'arrête quand l'objectif est atteint, qu'il ne reste aucun défaut actionable, qu'il
+s'arrête quand l'objectif est atteint, qu'il ne reste aucun défaut actionnable, qu'il
 converge, ou que `--max-it` est atteint.
+(Voir [La boucle run](#la-boucle-run) pour le schéma complet et détaillé.)
 
 **Sur `c-calc` :** plante un bug (fais `calc_add` retourner `a - b`), puis lance le
 cycle avec `--dry-run --auto-approve`. La revue LLM rapporte
 `REV-001 src/calc_ops.c:4 — calc_add uses subtraction instead of addition`, le patch
 corrige, le re-test passe VERT, et le run s'arrête (convergence). Le workspace reste
 intact (`--dry-run` ne committe pas).
+
+---
+
+## Comment tout s'articule
+
+Trois choses restent indépendantes — c'est cette séparation qui rend yemaya portable :
+
+1. **yemaya** — l'outil. Un paquet Python, distribué via **GitHub / pip**.
+2. **Ton workspace** — un répertoire qui contient le maître de build `Make/` et un ou
+   plusieurs projets.
+3. **Le VCS des projets** — chaque projet est sa propre copie de travail (son propre
+   repo **SVN** en interne, Git, ou aucun).
+
+### La structure du workspace
+
+```
+~/.yemaya/                        # dossier Yemaya (config seulement — pas de source)
+  config.toml                     #   workspace + build_on + [llm]
+  projets/<name>.toml             #   config par projet (adapter, vcs, steps…)
+  cycles/<name>.json              #   journaux de run (ajoutés par `run`)
+
+<workspace>/                      # ex. /home/user/share/Projects/work
+  Make/                           # maitre de build (Makefile, setup, setup.bat, include/)
+  Common/                         # headers globaux (le cas échéant)
+  ProjA/                          # un projet = une copie de travail VCS (son propre repo SVN)
+  ProjB/
+```
+
+### D'où vient le maitre `Make/`
+
+Un maître, **une seule source de vérité** : `yemaya/templates/Make/` dans le package.
+Rien n'est dupliqué à la main :
+
+```mermaid
+flowchart TD
+    T["yemaya/templates/Make/ — dans le wheel (source de verite du package)"]
+    W["workspace/Make/ — workspaces internes : son propre repo SVN"]
+    S["scratch/Make/ — copie de build jetable"]
+    T -- "yemaya init : l'installe s'il est absent" --> W
+    W -- "le scratch copie le maitre du workspace" --> S
+    T -- "repli si le workspace n'a pas de Make/" --> S
+```
+
+- **Utilisateur externe** (pip / clone) : le workspace n'a généralement pas de
+  `Make/`. `yemaya init` l'installe depuis le template ; tout build le récupère du
+  template dans le scratch s'il est manquant. `pip install` seul suffit pour C/C++.
+- **Workspace interne** : le `Make/` du workspace (son repo SVN) **est** la source de
+  vérité — le scratch copie de là ; le template du package n'est qu'un repli.
+
+> **Note de synchronisation (interne) :** le `yemaya/templates/Make/` du package est
+> un instantané du maître SVN `Make`. Quand le contrat SVN évolue, rafraîchir le
+> template pour que les utilisateurs externes aient le même maître.
+
+### GitHub (l'outil) vs SVN (les projets)
+
+```mermaid
+flowchart LR
+    GH["GitHub / PyPI — l'outil yemaya"]
+    subgraph SVN["Infrastructure interne (SVN)"]
+        RM["repo Make — le maitre"]
+        R1["repo ProjA"]
+        R2["repo ProjB"]
+    end
+    GH -- "pip install / git clone" --> M["ta machine"]
+    RM -- "svn checkout" --> M
+    R1 -- "svn checkout" --> M
+    R2 -- "svn checkout" --> M
+    M -- "run : patch + svn commit, par projet" --> R1
+```
+
+- **GitHub / PyPI** héberge **l'outil** (ce dépôt). Versionné en git, installé avec
+  `pip`.
+- **SVN** héberge **les projets** (et le maitre `Make/` en interne). Chaque projet est
+  son propre repo/copie de travail ; le toml du projet porte `vcs = "svn"`, et chaque
+  patch approuvé est commité par `svn commit` **dans le répertoire du projet** — c'est
+  à dire dans le repo de ce projet.
+- Les deux ne se melangent jamais : yemaya ne pousse jamais sur GitHub en ton nom, et
+  l'historique des projets reste en SVN.
+
+---
 
 ## Points forts
 
@@ -185,7 +266,7 @@ Depuis `examples/c-calc/.yemaya/projets/calc.toml` :
 name   = "calc"
 path   = "calc"              # dossier sous le workspace
 adapter = "c_make"
-vcs    = "none"
+vcs    = "none"              # "svn" | "git" | "none"
 shared = true
 
 [build]
@@ -214,17 +295,41 @@ L'adaptateur C/C++ pilote un **maitre Makefile gelé** (`Make/Makefile`) + un sc
 `Make/setup` (POSIX) / `Make/setup.bat` (Windows). La **source de verite unique** du
 maitre est `yemaya/templates/Make/` dans le package : quand le workspace n'a pas de
 `Make/`, les builds le recuperent depuis le template (ainsi tournent les exemples) ;
-`yemaya init` peut egalement l'installer dans un nouveau workspace. Le contrat, sur les
-fichiers de `c-calc` :
+`yemaya init` peut egalement l'installer dans un nouveau workspace.
 
-1. `Make/setup <mode>` **exporte** une variable de session :
-   ```sh
-   export MAKE_CMD="@make --no-print-directory -f <Make>/Makefile \"TARGET_DEPS=$^\""
-   ```
-   `$^` n'est **pas** un paramètre bash — bash le laisse littéral, make l'étend comme
-   variable automatique "prérequis" dans chaque recette.
-2. Chaque **Makefile** projet délègue au maitre via `$(MAKE_CMD)`.
-   `c-calc/calc/Makefile` :
+### Comment `MAKE_CMD` fonctionne
+
+```mermaid
+flowchart TD
+    A["Make/setup <mode> — sourcé dans un shell FRAIS par étape de build"]
+    B["export MAKE_CMD = make -f <Make>/Makefile 'TARGET_DEPS=$^'"]
+    C["Makefile projet — calc.so:  $(MAKE_CMD) calc.so 'SRC=calc_ops.c'"]
+    D["sous-make relit le MAITRE avec TARGET_DEPS = les prerequis de la regle"]
+    E["maitre : deps include/*.h → -I<dir>"]
+    F["maitre : deps …/bin/*.so → -L<dir> + -l<name><bits>"]
+    G["maitre : genere include/<hdr> (header public, __OWNER__)"]
+    H["maitre : emet bin/<name><bits>, bin/lib<name><bits>.so"]
+    A --> B --> C --> D
+    D --> E
+    D --> F
+    D --> G
+    D --> H
+```
+
+Points clés :
+
+- `$^` n'est **pas** un paramètre bash — bash le laisse littéral, c'est **make** qui
+  l'étend comme variable automatique "prérequis" dans chaque recette.
+- La variable est un **export de session**, chaque étape de build tourne donc dans son
+  own shell (`source Make/setup <mode> && … && make <cible>`). C'est pourquoi le toml
+  liste `steps` en séquence : `[["calc","calc.so"], ["calc/test","test"]]`.
+- Le nom est **`MAKE_CMD`** (pas `MAKE`) volontairement : auto-documentant, et
+  n'**écrase pas** la variable built-in `$(MAKE)` de make (que le maitre utilise encore
+  pour sa propre récursion).
+
+Sur les fichiers de `c-calc` :
+
+1. `c-calc/calc/Makefile` délègue au maitre :
    ```make
    calc.so:
    	$(MAKE_CMD) calc.so "SRC=calc_ops.c" "MANIFEST=calc_ops.h"
@@ -234,21 +339,37 @@ fichiers de `c-calc` :
    test: ../debug/bin/calc.so ../include/calc_ops.h
    	$(MAKE_CMD) test_calc "SRC=test_calc.c"
    ```
-3. Le maitre transforme `TARGET_DEPS` en flags compilateur/linker :
+2. Le maitre transforme `TARGET_DEPS` en flags compilateur/linker :
    - deps `include/*.h` → `-I…` (et copie les headers externes `…/src/*.h` → `…/include/*.h`)
    - deps `…/bin/*.so` → `-L…` + `-l<name><bits>` (le test lie donc `libcalc64.so`)
    - génère un header public dans `include/` avec un `__OWNER__` calculé (MD5)
    - émet les artefacts `bin/<name><bits>` et `bin/lib<name><bits>.so`
 
-La variable étant un **export de session**, chaque étape de build tourne dans son own
-shell (`source Make/setup <mode> && … && make <cible>`). Le nom est **`MAKE_CMD`** (pas
-`MAKE`) volontairement : auto-documentant, et n'**écrase pas** la variable built-in
-`$(MAKE)` de make (que le maitre utilise encore pour sa propre récursion).
-
 > **windows/POSIX :** les `.so` produits par gcc sont des DLL PE, et `ld` MinGW ne
 > résout `-l<name>` que contre une import library. Le maitre émet donc un
 > `lib<name><bits>.a` compagnon à côté de chaque `.so` (gated sur `MAKE_PE_LIBS`,
 > no-op sous Linux natif).
+
+---
+
+## Adopter un projet existant
+
+yemaya **adopte** un projet existant — il ne l'écrit jamais :
+
+```
+1  yemaya init --workspace <ws> --project <name> --adapter c_make --vcs svn
+      → mode "adoption" : les sources et Makefile existants sont CONSERVÉS
+      → écrit ~/.yemaya/projets/<name>.toml
+      → ajoute une section technique dans <name>/AGENTS.md
+2  aligner `steps` du toml sur les cibles réelles du Makefile
+      (init le signale quand le Makefile pré-existe ; chaque entrée est [dir, cible])
+3  yemaya check --project <name>        → env, adaptateur, VCS, LLM
+4  yemaya build-test --project <name>   → baseline VERT/ROUGE (sans LLM)
+5  yemaya run --project <name>          → le cycle orienté objectif
+```
+
+Le `AGENTS.md` du projet est lu par les agents LLM (revue + correctif) — y écrire
+l'objectif, les fichiers protégés et les contraintes.
 
 ---
 
@@ -258,10 +379,10 @@ shell (`source Make/setup <mode> && … && make <cible>`). Le nom est **`MAKE_CM
 
 | Commande | LLM ? | Rôle |
 |---|---|---|
-| `init` | non | Onboard d'un **nouveau** projet : écrit `projets/<name>.toml`, installe `Make/` (C/C++), et une section technique dans `AGENTS.md` du projet. |
+| `init` | non | Onboard d'un **nouveau** projet (ou **adoption** d'un existant) : écrit `projets/<name>.toml`, installe `Make/` (C/C++, si absent), et une section technique dans `AGENTS.md` du projet. |
 | `check --project X` | probe only | Valide l'environnement : workspace, dossier projet, `AGENTS.md`, adaptateur, VCS, LLM (modèle servi), SSH. Diagnostic — pas de build. |
 | `build-test --project X` | **non** | Build dans un scratch frais + exécute les suites de tests. Affiche le log, un JSON `{results, summary, failures}` et `RESULTAT : VERT/ROUGE`. Code sortie `0`/`1`. |
-| `run --project X` | **oui** | Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test). |
+| `run --project X` | **oui** | Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test → commit). |
 
 ### Lancer les exemples
 
@@ -280,8 +401,44 @@ feature_verified}`, `--feature` (requis pour `feature_verified`), `--severity`
 `--dry-run` / `--no-dry-run` (commit VCS), `--auto-approve` (saute la gate),
 `--non-interactive` (pas de wizard).
 
-**Raisons de stop :** objectif atteint · aucun défaut actionable · convergence (un
-défaut traité réapparaît) · `max-it` atteint.
+---
+
+## La boucle run
+
+Chaque itération, étape par étape :
+
+```mermaid
+flowchart TD
+    A["1 · baseline — scratch frais : build + test → VERT/ROUGE, echecs, warnings"]
+    B["2 · revue (LLM) — sources + echecs + warnings + objectif + AGENTS.md → constats"]
+    C{"3 · objectif atteint ?"}
+    D["4 · correctif (LLM) — patch unifié du 1er constat bloquant"]
+    E{"5 · gate — 'appliquer + commit ? [o/N]' (humaine, ou --auto-approve)"}
+    F["6 · essai — patch dans un scratch d'ESSAI → re-test"]
+    G{"VERT ?"}
+    H["feedback au LLM → nouvel essai (max_retries)"]
+    I["7 · commit — patch + svn commit dans la copie de travail (sauté avec --dry-run)"]
+    J["8 · journal (cycles/<name>.json) → itération suivante"]
+    Z["STOP — entrée de journal"]
+    A --> B --> C
+    C -- oui --> Z
+    C -- non --> D --> E
+    E -- refusé --> Z
+    E -- approuvé --> F --> G
+    G -- non --> H --> D
+    G -- oui --> I --> J
+    J -. "jusqu'à max-it" .-> A
+```
+
+Notes :
+
+- Les builds sont **isolés** : la baseline et l'essai utilisent chacun un scratch
+  jetable (projet + maitre `Make/` copiés). Le workspace n'est modifié que par un
+  patch validé.
+- `--dry-run` saute entièrement l'étape 7 (pas de commit VCS) — le moyen le plus sûr
+  d'explorer.
+- **Raisons de stop :** objectif atteint · aucun constat actionnable · convergence
+  (un constat traité réapparaît) · `max-it` atteint.
 
 ---
 
@@ -325,9 +482,10 @@ Windows (`py`) et Linux (`python3`).
 | `ld: cannot find -l<name>` (MSYS2) | Le `.a` compagnon manque — vérifie que `PE_LIB_COPY` du maitre a tourné (MinGW détecté via `gcc -dumpmachine`). |
 | `gcc` → "can't create … .o: Invalid argument" | Le scratch est sur un lecteur réseau/monté. Garde `[scratch] root` sur un disque **local** (défaut = temp système). |
 | Binaire de test `Permission denied` sur lecteur monté/réseau | Les exécutables PE ne s'exécutent pas depuis un share réseau. Garde la racine scratch sur un disque **local**. |
-| `llm : NON CONFIGURE` dans `check` | Pas de section `[llm]`. Ajoute-la (voir plus haut). `build-test` n'a pas besoin du LLM. |
+| `llm : NON CONFIGURE` dans `check` | Pas de section `[llm]`. Ajoute-la (voir Configuration). `build-test` n'a pas besoin du LLM. |
 | `llm : ECHOUE` dans `check` | `base_url`/`key` faux, ou l'endpoint est down. |
 | `python` introuvable (adaptateur Python) | Utilise le placeholder `{python}` dans `test_cmd`/`build_cmd` (substitué par l'interpréteur réel). |
+| Appel LLM de `run` en timeout | Le modèle est lent sur les gros prompts de correctif. Augmente `[llm] timeout`. |
 
 ---
 
@@ -339,7 +497,7 @@ yemaya/
   orchestrator.py    # CLI, commandes (init/check/build-test/run), boucle run
   config.py          # chargement TOML global + projet (YEMAYA_HOME aware)
   builders.py        # pont build/test vers les adaptateurs de stack
-  scratch.py         # scratch isolé (copie Make/ + Common/ + frères référencés)
+  scratch.py         # scratch isolé (projet + maitre Make/ + frères référencés)
   rapport.py         # parsing résultats + warnings, VERT/ROUGE
   gates.py           # gates de patch (humaine/auto)
   patch.py           # application de patch
@@ -347,8 +505,8 @@ yemaya/
   init_proj.py       # onboarding (CLI + wizard)
   adapters/          # c_make, js_pure, nodejs, python_proj (+ base)
   agents/            # review, coder, tester (agents LLM)
-  vcs/               # svn, git (+ base)
-  templates/Make/    # le maitre de build C/C++ (packagé dans le wheel)
+  vcs/               # svn, git, none (+ base)
+  templates/Make/    # le maitre de build C/C++ — source de verite du package
 examples/
   c-calc/ py-calc/ js-calc/ node-calc/   # exemples autonomes et executables
 doc/                 # documentation HTML (en + fr)
