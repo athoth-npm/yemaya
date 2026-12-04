@@ -118,9 +118,11 @@ cd yemaya
 pip install -e .
 ```
 
-Tu as alors une commande `yemaya` sur ton `PATH`. Le maitre de build `Make/` est
-**packagé dans le wheel** (`yemaya/templates/Make/`) : `pip install` seul suffit pour
-C/C++ — `yemaya init` installe `Make/` dans ton workspace automatiquement.
+Tu as alors une commande `yemaya` sur ton `PATH`. Le maitre de build `Make/` vit
+**en un seul endroit : `yemaya/templates/Make/` dans le package** (source de verite
+unique) — `pip install` seul suffit pour C/C++. Les builds recuperent le maitre depuis
+ce template quand le workspace n'a pas de `Make/` (c'est ainsi que tournent les
+exemples) ; `yemaya init` peut egalement l'installer dans un nouveau workspace.
 
 > **Sans pip ?** Tu peux aussi l'exécuter sur place :
 > `PYTHONPATH=/chemin/vers/yemaya python3 -m yemaya <commande> --project <nom>`
@@ -209,8 +211,11 @@ max_retries    = 2
 ## Le contrat de build (`Make/` + `TARGET_DEPS` + `MAKE_CMD`)
 
 L'adaptateur C/C++ pilote un **maitre Makefile gelé** (`Make/Makefile`) + un script
-`Make/setup` (POSIX) / `Make/setup.bat` (Windows). `Make/` est packagé dans le wheel et
-installé par `yemaya init`. Le contrat, sur les fichiers de `c-calc` :
+`Make/setup` (POSIX) / `Make/setup.bat` (Windows). La **source de verite unique** du
+maitre est `yemaya/templates/Make/` dans le package : quand le workspace n'a pas de
+`Make/`, les builds le recuperent depuis le template (ainsi tournent les exemples) ;
+`yemaya init` peut egalement l'installer dans un nouveau workspace. Le contrat, sur les
+fichiers de `c-calc` :
 
 1. `Make/setup <mode>` **exporte** une variable de session :
    ```sh

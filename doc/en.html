@@ -160,7 +160,7 @@ max_retries    = 2</code></pre>
 
 <section id="contract">
   <h2>The build contract (<code>Make/</code> + <code>TARGET_DEPS</code> + <code>MAKE_CMD</code>)</h2>
-  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). <code>Make/</code> is packaged in the wheel and installed by <code>yemaya init</code>. On the <code>c-calc</code> files:</p>
+  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). The master's <strong>single source of truth is <code>yemaya/templates/Make/</code> in the package</strong>: when the workspace has no <code>Make/</code>, builds recover it from the template (the examples work that way); <code>yemaya init</code> can also install it into a new workspace. On the <code>c-calc</code> files:</p>
   <ol>
     <li><code>Make/setup &lt;mode&gt;</code> <strong>exports</strong> a session variable:
       <pre><code>export MAKE_CMD="@make --no-print-directory -f &lt;Make&gt;/Makefile &quot;TARGET_DEPS=$^&quot;"</code></pre>

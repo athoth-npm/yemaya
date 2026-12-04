@@ -33,10 +33,11 @@ La commande `run` (boucle multi-agents avec LLM) exige une section `[llm]` dans
 
 ## Note C/C++
 
-L'exemple `c-calc` a besoin du repertoire `Make/` (maitre de build + `setup`) ; il est
-inclu dans l'exemple. Pour tes propres projets, `yemaya init` installe `Make/`
-automatiquement depuis le template embarte dans le package (voir README principal,
-section "Le contrat `Make/`").
+L'exemple `c-calc` utilise le maitre de build `Make/` (Makefile + `setup`), dont la
+**source de verite est le package** : `yemaya/templates/Make/` (embarque dans le
+wheel). Les exemples ne le copient pas : yemaya le recupere au moment du build
+(scratch) quand le workspace n'en porte pas. `yemaya init` l'installe egalement
+dans un nouveau workspace (voir README principal, section "Le contrat `Make/`").
 
 ## Aucun secret
 

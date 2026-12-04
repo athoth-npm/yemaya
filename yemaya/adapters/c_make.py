@@ -196,6 +196,12 @@ class CMakeAdapter(StackAdapter):
     def prepare_env(self, project_cfg: dict, workdir: Path) -> dict:
         env = self._build_env(project_cfg)
         make_dir = workdir / "Make"
+        if not make_dir.is_dir():
+            # Make/ absent du workspace : le template embarqué est la source de
+            # vérité (le scratch le récupère, voir scratch.new). Le build reste opérant.
+            template = Path(__file__).parent.parent / "templates" / "Make"
+            if (template / "Makefile").is_file():
+                make_dir = template
         return {
             "ready": make_dir.is_dir(),
             "make_dir": str(make_dir),

@@ -160,7 +160,7 @@ max_retries    = 2</code></pre>
 
 <section id="contract">
   <h2>Le contrat de build (<code>Make/</code> + <code>TARGET_DEPS</code> + <code>MAKE_CMD</code>)</h2>
-  <p>L'adaptateur C/C++ pilote un <strong>maitre Makefile gelé</strong> (<code>Make/Makefile</code>) + <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). <code>Make/</code> est packagé dans le wheel et installé par <code>yemaya init</code>. Sur les fichiers de <code>c-calc</code> :</p>
+  <p>L'adaptateur C/C++ pilote un <strong>maitre Makefile gelé</strong> (<code>Make/Makefile</code>) + <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). La <strong>source de verite unique</strong> du maitre est <code>yemaya/templates/Make/</code> dans le package : quand le workspace n'a pas de <code>Make/</code>, les builds le recuperent depuis le template (ainsi tournent les exemples) ; <code>yemaya init</code> peut egalement l'installer dans un nouveau workspace. Sur les fichiers de <code>c-calc</code> :</p>
   <ol>
     <li><code>Make/setup &lt;mode&gt;</code> <strong>exporte</strong> une variable de session :
       <pre><code>export MAKE_CMD="@make --no-print-directory -f &lt;Make&gt;/Makefile &quot;TARGET_DEPS=$^&quot;"</code></pre>

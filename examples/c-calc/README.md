@@ -14,7 +14,6 @@ via le contrat `Make/` + `TARGET_DEPS` de Yemaya.
 c-calc/
   .yemaya/config.toml        # workspace = "." , build_on = "local" (pas de [llm])
   .yemaya/projets/calc.toml  # config du projet (adapter c_make, steps, test_binaries)
-  Make/                      # maitre de build (Makefile, setup, setup.bat, include/)
   calc/
     Makefile                 # cible calc.so -> $(MAKE_CMD) calc.so "SRC=..." "MANIFEST=..."
     src/calc_ops.h           # API publique (utilise __PUBLIC__)
@@ -22,6 +21,10 @@ c-calc/
     test/Makefile            # cible test -> prereqs ../debug/bin/calc.so + ../include/calc_ops.h
     test/src/test_calc.c     # 5 cas, JSONL, lie contre libcalc.so
 ```
+
+> Pas de `Make/` ici : le maitre de build est la **source de verite du package**
+> (`yemaya/templates/Make/` dans le wheel). Yemaya le recupere au moment du build
+> (scratch) quand le workspace n'en porte pas — aucun double a maintenir.
 
 ## Lancer
 ```sh
