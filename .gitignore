@@ -9,8 +9,9 @@ dist/
 .venv/
 venv/
 
-# Yemaya runtime / state (keep configs out of the repo)
-.yemaya/
+# Yemaya runtime / state (keep the user's local config out of the repo).
+# Root-only: the hermetic examples/*/.yemaya/ ARE committed (they carry no secrets).
+/.yemaya/
 scratch/
 
 # Agent working files (local notes / memory — NOT part of the distributable package,

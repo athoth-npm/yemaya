@@ -1,0 +1,12 @@
+name = "calc"
+path = "calc"
+adapter = "python"
+vcs = "none"
+
+[python]
+# test_cmd explicite : unittest (stdlib), pas de dependance pytest.
+# {python} est substitue par l'executable reel (portable Windows/Linux).
+test_cmd = "{python} -m unittest discover -s tests -v"
+
+[agents]
+max_retries = 2

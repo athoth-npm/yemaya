@@ -16,3 +16,6 @@ yemaya = "yemaya.__main__:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["yemaya*"]
+
+[tool.setuptools.package-data]
+yemaya = ["templates/Make/*", "templates/Make/include/*"]

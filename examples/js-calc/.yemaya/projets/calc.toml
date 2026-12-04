@@ -1,0 +1,10 @@
+name = "calc"
+path = "calc"
+adapter = "js_pure"
+vcs = "none"
+
+[test]
+suites = ["test/calc.test.js"]
+
+[agents]
+max_retries = 2

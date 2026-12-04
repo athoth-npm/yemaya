@@ -178,16 +178,22 @@ def cmd_check(global_cfg: dict, project_cfg: dict) -> int:
     print("vcs       :", vcs_adapter.vcs_name)
 
     from . import llm
-    try:
-        client = llm.LLM(
-            global_cfg["llm"]["base_url"],
-            global_cfg["llm"].get("model"),
-            global_cfg["llm"].get("key"),
-            timeout=global_cfg["llm"].get("timeout", 300),
-        )
-        print("llm       : OK — modele servi =", client.model)
-    except Exception as exc:
-        print("llm       : ECHOUE :", exc)
+    llm_cfg = global_cfg["llm"]
+    # Pas de [llm] configure (base_url par defaut + pas de cle) : on ne tente pas de
+    # connexion (qui echouerait sur le defaut Ollama) — message clair a la place.
+    if not llm_cfg.get("key") and llm_cfg.get("base_url") == "http://127.0.0.1:11434/v1":
+        print("llm       : NON CONFIGURE — ajoute [llm] dans config.toml (voir README)")
+    else:
+        try:
+            client = llm.LLM(
+                llm_cfg["base_url"],
+                llm_cfg.get("model"),
+                llm_cfg.get("key"),
+                timeout=llm_cfg.get("timeout", 300),
+            )
+            print("llm       : OK — modele servi =", client.model)
+        except Exception as exc:
+            print("llm       : ECHOUE :", exc)
 
     if global_cfg["build_on"] == "linux":
         res = subprocess.run(

@@ -1,0 +1,2 @@
+workspace = "."
+build_on = "local"

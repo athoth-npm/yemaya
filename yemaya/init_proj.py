@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import shutil
 import sys
 
 from . import config as Cfg
@@ -436,13 +437,25 @@ def init_project(
     existing_hdrs: list[str] = []
     test_files: list[str] = []
     target_name = name
+    makefile_generated = False
 
     if adapter == "c_make":
         make_root = ws_resolved / "Make"
         if not (make_root / "Makefile").is_file():
-            raise FileNotFoundError(f"Makefile générique introuvable dans : {make_root}")
+            # Le contrat C/C++ exige le répertoire Make/ (maitre + setup). S'il est
+            # absent du workspace, on l'installe depuis le template embarqué dans le
+            # package yemaya (pip install seul suffit) ; idempotent, ne surcharge jamais.
+            template_root = Path(__file__).parent / "templates" / "Make"
+            if (template_root / "Makefile").is_file():
+                shutil.copytree(template_root, make_root, dirs_exist_ok=True)
+                actions.append("Make/ installé depuis le template yemaya (Makefile, setup, setup.bat, include/)")
+            else:
+                raise FileNotFoundError(
+                    f"Makefile générique introuvable dans : {make_root} "
+                    f"(et template yemaya absent : {template_root})"
+                )
 
-        for sub in ("src", "test", "doc", "bin", "tmp", "debug/bin", "debug/tmp"):
+        for sub in ("src", "test", "test/src", "doc", "bin", "tmp", "debug/bin", "debug/tmp"):
             d = proj_dir / sub
             if not d.exists():
                 d.mkdir(parents=True, exist_ok=True)
@@ -456,17 +469,21 @@ def init_project(
 
         if not existing_srcs:
             if with_header and not (proj_dir / "src" / hdr_name).exists():
+                # __PUBLIC__ (declare.h) : exporte l'API de la lib sous MinGW/PE.
+                # Le maitre genere include/<hdr> qui inclut declare.h avant ce contenu.
                 (proj_dir / "src" / hdr_name).write_text(
                     f"#ifndef {name.upper()}_OPS_H\n"
                     f"#define {name.upper()}_OPS_H\n\n"
-                    f"int {name}_run(void);\n\n"
+                    f"__PUBLIC__ int {name}_run(void);\n\n"
                     f"#endif\n",
                     encoding="utf-8",
                 )
                 existing_hdrs.append(hdr_name)
                 actions.append(f"squelette créé : src/{hdr_name}")
 
-            include_hdr = f'#include "{hdr_name}"\n' if with_header else ""
+            # Chevrons : le maitre compile avec -Iinclude -> le header public genere
+            # (avec declare.h/__PUBLIC__) est trouve avant src/<hdr>.
+            include_hdr = f'#include <{hdr_name}>\n' if with_header else ""
             body_fn = f"return {name}_run();" if with_header else "return 0;"
             helper_fn = f"int {name}_run(void) {{\n    return 0;\n}}\n\n" if with_header else ""
             (proj_dir / "src" / src_name).write_text(
@@ -477,30 +494,90 @@ def init_project(
             existing_srcs.append(src_name)
             actions.append(f"squelette créé : src/{src_name}")
 
-        test_files = sorted(p.name for p in (proj_dir / "test").glob("*.c"))
+        # Les sources de test vivent dans test/src/ (le maitre compile src/%.c relatif
+        # au repertoire du Makefile de test, pattern Make/doc/test).
+        test_src_dir = proj_dir / "test" / "src"
+        test_files = sorted(p.name for p in test_src_dir.glob("*.c"))
+        test_makefile_path = proj_dir / "test" / "Makefile"
+        if not test_makefile_path.exists():
+            test_src_name = f"test_{name}.c"
+            # shared : le binaire de test lie la lib via TARGET_DEPS (prereq -> -L<dir> -l<name><bits>,
+            # pattern Make/doc/test). exe/static : le test compile directement les sources du projet
+            # (include relatif, UNIT_TEST). Le chemin du prereq suit le mode : debug/bin (debug)
+            # ou bin (nodebug) — le maitre derive -L$(dir prereq) et -l<name><bits> de TARGET_DEPS.
+            lib_subdir = "debug/bin" if mode == "debug" else "bin"
+            # shared : le binaire de test LIE la lib (TARGET_DEPS -> -L<dir> -l<name><bits>)
+            # et inclut le header public (TARGET_DEPS -> -I../include). exe/static : le test
+            # compile directement les sources (UNIT_TEST, include relatif) — le maitre derive
+            # -L$(dir prereq), -l<name><bits> et -I$(dir prereq) de TARGET_DEPS.
+            if kind == "shared":
+                test_prereqs = f"../{lib_subdir}/{name}.so ../include/{hdr_name}"
+            else:
+                test_prereqs = ""
+            test_makefile_path.write_text(
+                f"# ==============================================================================\n"
+                f"# Makefile du module de test {name} (pattern Make/doc/test)\n"
+                f"# ==============================================================================\n\n"
+                f".PHONY: test clean{(' ' + test_prereqs) if test_prereqs else ''}\n\n"
+                f"test:{(' ' + test_prereqs) if test_prereqs else ''}\n"
+                f"\t$(MAKE_CMD) test_{name} \"SRC={test_src_name}\"\n\n"
+                f"clean:\n"
+                f"\t$(MAKE_CMD) clean\n",
+                encoding="utf-8",
+            )
+            actions.append("Makefile de test généré : test/Makefile")
         if not test_files:
             first_src = existing_srcs[0]
             test_file = f"test_{name}.c"
-            (proj_dir / "test" / test_file).write_text(
-                "#include <stdio.h>\n\n"
-                "#define UNIT_TEST\n"
-                f'#include "../src/{first_src}"\n\n'
-                "int main(void) {\n"
-                f'    printf("{{\\"suite\\": \\"{name}\\", \\"case\\": \\"smoke\\", \\"status\\": \\"pass\\", \\"msg\\": \\"ok\\", \\"file\\": \\"test/{test_file}\\", \\"line\\": 10}}\\n");\n'
-                f'    printf("{{\\"suite\\": \\"__run__\\", \\"status\\": \\"pass\\", \\"total\\": 1, \\"passed\\": 1, \\"failed\\": 0}}\\n");\n'
-                "    return 0;\n"
-                "}\n",
-                encoding="utf-8",
-            )
+            if kind == "shared":
+                # Lie contre la lib : inclut le header public (<hdr> via -I../include), PAS le .c
+                # (le .c utilise __PUBLIC__ + include <> qui ne resolvent que via la lib).
+                (test_src_dir / test_file).write_text(
+                    "#include <stdio.h>\n"
+                    f"#include <{hdr_name}>\n\n"
+                    "static int failures = 0;\n"
+                    "static int total = 0;\n"
+                    "static void check(int got, int want, const char *name) {\n"
+                    "    total++;\n"
+                    "    if (got == want) {\n"
+                    f"        printf(\"{{\\\"suite\\\": \\\"{name}\\\", \\\"case\\\": \\\"%s\\\", \\\"status\\\": \\\"pass\\\", \\\"msg\\\": \\\"ok\\\", \\\"file\\\": \\\"test/src/{test_file}\\\", \\\"line\\\": %d}}\\n\", name, __LINE__);\n"
+                    "    } else {\n"
+                    "        failures++;\n"
+                    f"        printf(\"{{\\\"suite\\\": \\\"{name}\\\", \\\"case\\\": \\\"%s\\\", \\\"status\\\": \\\"fail\\\", \\\"msg\\\": \\\"want %d got %d\\\", \\\"file\\\": \\\"test/src/{test_file}\\\", \\\"line\\\": %d}}\\n\", name, want, got, __LINE__);\n"
+                    "    }\n"
+                    "}\n\n"
+                    "int main(void) {\n"
+                    f"    check({name}_run(), 0, \"run\");\n"
+                    f"    printf(\"{{\\\"suite\\\": \\\"__run__\\\", \\\"status\\\": \\\"pass\\\", \\\"total\\\": %d, \\\"passed\\\": %d, \\\"failed\\\": %d}}\\n\", total, total - failures, failures);\n"
+                    "    return failures ? 1 : 0;\n"
+                    "}\n",
+                    encoding="utf-8",
+                )
+            else:
+                # exe/static : UNIT_TEST (inclut le .c directement ; src/ -> ../../src/).
+                (test_src_dir / test_file).write_text(
+                    "#include <stdio.h>\n\n"
+                    "#define UNIT_TEST\n"
+                    f'#include "../../src/{first_src}"\n\n'
+                    "int main(void) {\n"
+                    f'    printf(\"{{\\\"suite\\\": \\\"{name}\\\", \\\"case\\\": \\\"smoke\\\", \\\"status\\\": \\\"pass\\\", \\\"msg\\\": \\\"ok\\\", \\\"file\\\": \\\"test/src/{test_file}\\\", \\\"line\\\": 10}}\\n\");\n'
+                    f'    printf(\"{{\\\"suite\\\": \\\"__run__\\\", \\\"status\\\": \\\"pass\\\", \\\"total\\\": 1, \\\"passed\\\": 1, \\\"failed\\\": 0}}\\n\");\n'
+                    "    return 0;\n"
+                    "}\n",
+                    encoding="utf-8",
+                )
             test_files.append(test_file)
-            actions.append(f"squelette créé : test/{test_file}")
+            actions.append(f"squelette créé : test/src/{test_file}")
 
         if kind == "exe":
             target_name = name
             extra_args = ""
         elif kind == "shared":
             target_name = f"{name}.so"
-            extra_args = ' "LDFLAGS=$(DLL_LDFLAGS)"'
+            # Pas de LDFLAGS par defaut : un squelette neuf n'a aucune dependance
+            # externe. (-ldl est absent de MinGW/MSYS2 ; le test ifeq(OS,Windows_NT)
+            # ne distingue pas MSYS2 de Linux.) L'utilisateur ajoute ce qu'il faut.
+            extra_args = ""
         elif kind == "static":
             target_name = f"{name}.a"
             extra_args = ""
@@ -511,23 +588,18 @@ def init_project(
         makefile_generated = force or not makefile_path.exists()
         if makefile_generated:
             prereqs = " ".join(deps or [])
-            prereq_part = f": {prereqs}" if prereqs else ""
+            prereq_part = f" {prereqs}" if prereqs else ""
             src_val = " ".join(existing_srcs)
             manifest_val = " ".join(existing_hdrs) if (with_header or existing_hdrs) else ""
             makefile_path.write_text(
                 f"# ==============================================================================\n"
                 f"# Makefile du module {name}\n"
                 f"# ==============================================================================\n\n"
-                f"ifeq ($(OS),Windows_NT)\n"
-                f"  DLL_LDFLAGS = -lpsapi -lws2_32\n"
-                f"else\n"
-                f"  DLL_LDFLAGS = -ldl\n"
-                f"endif\n\n"
                 f".PHONY: clean {target_name}\n\n"
-                f"{target_name}{prereq_part}\n"
-                f'\t$(MAKE) {target_name} "SRC={src_val}" "MANIFEST={manifest_val}"{extra_args}\n\n'
+                f"{target_name}:{prereq_part}\n"
+                f'\t$(MAKE_CMD) {target_name} "SRC={src_val}" "MANIFEST={manifest_val}"{extra_args}\n\n'
                 f"clean:\n"
-                f"\t$(MAKE) clean\n",
+                f"\t$(MAKE_CMD) clean\n",
                 encoding="utf-8",
             )
             actions.append("Makefile généré")
@@ -562,9 +634,11 @@ def init_project(
                     "[build]",
                     f'mode = "{mode}"',
                     f"bits = {bits}",
-                    f'steps = [["{name}", "{target_name}"]]',
+                    f'steps = [["{name}", "{target_name}"], ["{name}/test", "test"]]',
                     f'test_binaries = ["test_{name}"]',
-                    f'test_bindir = "{name}/debug/bin"',
+                    # Le maitre place le binaire dans <dir du Makefile>/<SUBDIR> :
+                    # le Makefile de test est dans test/ -> test/debug/bin (debug) ou test/bin (nodebug).
+                    f'test_bindir = "{name}/test/debug/bin"',
                     "",
                     "[test]",
                     f"suites = [{suites_toml}]",

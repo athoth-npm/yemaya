@@ -63,8 +63,11 @@ def load_global() -> dict[str, Any]:
             "host": str(remote_raw.get("host") or ""),
             "scratch": str(remote_raw.get("scratch") or "/tmp/yemaya_scratch"),
         },
+        # Par defaut, le scratch va dans le temp systeme (disque local) : un scratch
+        # sous YEMAYA_HOME casse si celle-ci est sur un share reseau (gcc ne peut pas
+        # y creer les .o). `[scratch] root` dans config.toml pour surcharger.
         "scratch": {
-            "root": str(scratch_raw.get("root") or (home / "scratch")),
+            "root": str(scratch_raw.get("root") or ""),
         },
     }
 

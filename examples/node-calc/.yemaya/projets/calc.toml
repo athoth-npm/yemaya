@@ -1,0 +1,12 @@
+name = "calc"
+path = "calc"
+adapter = "nodejs"
+vcs = "none"
+
+[node]
+pkg_manager = "npm"
+# node --test est built-in (Node >= 18) : aucun npm install, offline
+test_cmd = "node --test"
+
+[agents]
+max_retries = 2

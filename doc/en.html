@@ -41,17 +41,38 @@
 </header>
 <div class="wrap">
 <nav>
+  <a href="#examples">Examples (start here)</a>
   <a href="#overview">Overview</a>
   <a href="#install">Installation</a>
   <a href="#config">Configuration</a>
   <a href="#contract">Build contract</a>
   <a href="#commands">Commands</a>
   <a href="#run">The run loop</a>
+  <a href="#stacks">Stacks</a>
   <a href="#platforms">Platforms</a>
   <a href="#trouble">Troubleshooting</a>
   <a href="#layout">Project layout</a>
 </nav>
 <main>
+
+<section id="examples">
+  <h2>Examples (start here)</h2>
+  <p>The <a href="../examples/">examples/</a> directory ships four self-contained, runnable projects — one per stack. Every feature in this doc is demonstrated by running one of them. Each is <strong>hermetic</strong> (its own <code>.yemaya/</code> config, no secrets), so the only prerequisite is the stack's runtime.</p>
+  <table>
+    <tr><th>Example</th><th>Stack</th><th>Adapter</th><th>Runtime</th><th>Tests</th></tr>
+    <tr><td><a href="../examples/c-calc/">c-calc</a></td><td>C (shared lib)</td><td><code>c_make</code></td><td><code>make</code> + <code>gcc</code> (MSYS2/Linux)</td><td>5 (JSONL)</td></tr>
+    <tr><td><a href="../examples/py-calc/">py-calc</a></td><td>Python</td><td><code>python</code></td><td><code>python</code> ≥ 3.10</td><td>5 (unittest)</td></tr>
+    <tr><td><a href="../examples/js-calc/">js-calc</a></td><td>JavaScript (pure)</td><td><code>js_pure</code></td><td><code>node</code> ≥ 18</td><td>5 (node:assert)</td></tr>
+    <tr><td><a href="../examples/node-calc/">node-calc</a></td><td>Node.js</td><td><code>nodejs</code></td><td><code>node</code> ≥ 18</td><td>5 (node:test)</td></tr>
+  </table>
+  <h3>Run the C/C++ example, end to end</h3>
+  <pre><code>cd examples/c-calc
+YEMAYA_HOME=.yemaya yemaya check --project calc       # validate env + adapter
+YEMAYA_HOME=.yemaya yemaya build-test --project calc  # build + tests</code></pre>
+  <p>Expected tail: <span class="ok">RESULTAT : VERT</span> (5 cases: <code>add</code>, <code>sub</code>, <code>mul</code>, <code>div</code>, <code>div_zero</code>).</p>
+  <h3>See the LLM loop on c-calc</h3>
+  <p>Plant a bug (make <code>calc_add</code> return <code>a - b</code>), then <code>yemaya run --project calc --max-it 3 --dry-run --auto-approve</code> (needs <code>[llm]</code> in <code>.yemaya/config.toml</code>). The review reports <code>REV-001 src/calc_ops.c:4 — calc_add uses subtraction instead of addition</code>, the patch fixes it, the re-test goes VERT, and the run stops (convergence). The workspace is untouched (<code>--dry-run</code>).</p>
+</section>
 
 <section id="overview">
   <h2>Overview</h2>
@@ -62,7 +83,7 @@
    → gate    (human by default, or --auto-approve)
    → re-test (patch applied to a trial scratch)
    → loop until goal met / no defect / convergence / max-it</code></pre>
-  <p>It is <strong>agnostic</strong>: multiple build <em>adapters</em> (C/C++ + <code>Make/</code>, plus JS / Node / Python scaffolds) and <em>VCS</em> backends (SVN, Git).</p>
+  <p>It is <strong>agnostic</strong>: multiple build <em>adapters</em> (C/C++ + <code>Make/</code>, plus JS / Node / Python) and <em>VCS</em> backends (SVN, Git).</p>
   <ul>
     <li><strong>Zero third-party Python dependencies</strong> — pure standard library, Python ≥ 3.10.</li>
     <li><strong>Isolated builds</strong> — generated <code>bin/</code>, <code>tmp/</code>, <code>include/</code> are never copied in, so a stale binary can't mask a rebuild.</li>
@@ -81,72 +102,76 @@ pip install "git+https://github.com/&lt;you&gt;/yemaya.git"</code></pre>
   <pre><code>git clone https://github.com/&lt;you&gt;/yemaya.git
 cd yemaya
 pip install -e .</code></pre>
-  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
-  <h3>System dependencies (C/C++ <code>c_make</code> adapter)</h3>
+  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master is <strong>packaged in the wheel</strong> (<code>yemaya/templates/Make/</code>), so <code>pip install</code> alone is enough for C/C++ — <code>yemaya init</code> installs <code>Make/</code> into your workspace automatically. Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
+  <h3>System dependencies (per stack)</h3>
   <table>
-    <tr><th>Need</th><th>Linux</th><th>windows/POSIX</th></tr>
-    <tr><td>Build tool</td><td><code>make</code> (GNU)</td><td>MSYS2 <code>make</code></td></tr>
-    <tr><td>Compiler</td><td><code>gcc</code> / <code>g++</code></td><td>MSYS2 MinGW <code>gcc</code></td></tr>
-    <tr><td>Shell</td><td><code>bash</code></td><td>MSYS2 <code>bash</code></td></tr>
-    <tr><td>Misc</td><td><code>gawk</code> (<code>strtonum</code>), <code>md5sum</code></td><td>MSYS2 <code>gawk</code>, <code>md5sum</code></td></tr>
-    <tr><td>VCS</td><td><code>svn</code> and/or <code>git</code></td><td><code>svn</code> and/or <code>git</code></td></tr>
-    <tr><td>LLM</td><td colspan="2">an OpenAI-compatible endpoint (for <code>run</code> / <code>check</code>)</td></tr>
+    <tr><th>Stack</th><th>Runtime needed</th></tr>
+    <tr><td>C/C++ (<code>c_make</code>)</td><td><code>make</code> (GNU) + <code>gcc</code> + <code>bash</code> + <code>gawk</code> + <code>md5sum</code> — MSYS2 on Windows</td></tr>
+    <tr><td>Python (<code>python</code>)</td><td><code>python</code> ≥ 3.10</td></tr>
+    <tr><td>JavaScript (<code>js_pure</code>)</td><td><code>node</code> ≥ 18</td></tr>
+    <tr><td>Node.js (<code>nodejs</code>)</td><td><code>node</code> ≥ 18</td></tr>
+    <tr><td>VCS</td><td><code>svn</code> and/or <code>git</code></td></tr>
+    <tr><td>LLM (<code>run</code> / <code>check</code>)</td><td>an OpenAI-compatible endpoint</td></tr>
   </table>
   <div class="note">On Windows, install <strong>MSYS2</strong> then <code>pacman -S make mingw-w64-x86_64-gcc</code> (plus coreutils). yemaya auto-detects the MSYS2 root (<code>C:\msys64</code>, <code>C:\msys32</code>, …) and uses a <strong>coherent</strong> bash+make pair from it.</div>
 </section>
 
 <section id="config">
   <h2>Configuration</h2>
-  <p>Two TOML files under the <strong>Yemaya home</strong> (default <code>~/.yemaya</code>, override with <code>YEMAYA_HOME</code>).</p>
-  <h3>Global — <code>~/.yemaya/config.toml</code></h3>
+  <p>Two TOML files under the <strong>Yemaya home</strong> (default <code>~/.yemaya</code>, override with <code>YEMAYA_HOME</code>). The examples set <code>YEMAYA_HOME=.yemaya</code> so each is self-contained.</p>
+  <h3>Global — <code>config.toml</code></h3>
   <pre><code>workspace = "/home/user/share/Projects/work"
 build_on  = "local"        # "local" | "linux" (legacy SSH+tar)
 
 [llm]
-base_url = "http://192.0.2.10:8000/v1"
+base_url = "http://192.0.2.10:8000/v1"   # your OpenAI-compatible endpoint
 key      = "sk-your-api-key"
 model    = ""               # empty = auto-discovered via /models
-timeout  = 300              # seconds per LLM call
+timeout  = 1800             # large models are slow on big fix prompts
 
 [remote]                    # ignored when build_on = "local"
 host    = "build-host.example"
 scratch = "/tmp/yemaya_scratch"
 
 [scratch]
-root = ""                   # empty = ~/.yemaya/scratch (keep on a LOCAL disk)</code></pre>
-  <h3>Project — <code>~/.yemaya/projets/&lt;name&gt;.toml</code></h3>
-  <pre><code>name   = "Example"
-path   = "Example"
-shared = false
+root = ""                   # empty = system temp (a LOCAL disk). Override to relocate.</code></pre>
+  <h3>Project — <code>projets/&lt;name&gt;.toml</code> (from <code>examples/c-calc</code>)</h3>
+  <pre><code>name   = "calc"
+path   = "calc"
+adapter = "c_make"
+vcs    = "none"
+shared = true
 
 [build]
-mode          = "nodebug"
+mode          = "debug"
 bits          = 64
-steps         = [ ["Example","shell"], ["Example/test","test"] ]
-test_bindir   = "Example/test/bin"
-test_binaries = [ "test_example", "test_robust" ]
+steps         = [ ["calc","calc.so"], ["calc/test","test"] ]
+test_bindir   = "calc/test/debug/bin"
+test_binaries = [ "test_calc" ]
 
 [test]
-suites = [ "test/src/suite_example.c", "test/src/suite_robust.c" ]
+suites = [ "test/src/test_calc.c" ]
 
 [agents]
-max_retries    = 2
-max_iterations = 5</code></pre>
+max_retries    = 2</code></pre>
   <div class="note"><strong><code>steps</code> is the field to align with the project's real Makefile.</strong> Each entry is <code>[dir, make-target]</code> (dir relative to the workspace root).</div>
-  <div class="note"><strong>Windows:</strong> <code>~/.yemaya</code> = <code>%USERPROFILE%\.yemaya</code>. Keep the scratch root on a <strong>local</strong> disk — PE executables built on a network/mounted drive (e.g. <code>U:\</code>) often can't be executed there.</div>
+  <div class="note"><strong>Windows:</strong> <code>~/.yemaya</code> = <code>%USERPROFILE%\.yemaya</code>. Keep the scratch on a <strong>local</strong> disk — PE executables and <code>gcc</code> object files often can't be created/run on a network/mounted drive (e.g. <code>U:\</code>). The default (system temp) is always local.</div>
 </section>
 
 <section id="contract">
   <h2>The build contract (<code>Make/</code> + <code>TARGET_DEPS</code> + <code>MAKE_CMD</code>)</h2>
-  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows).</p>
+  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX) / <code>Make/setup.bat</code> (Windows). <code>Make/</code> is packaged in the wheel and installed by <code>yemaya init</code>. On the <code>c-calc</code> files:</p>
   <ol>
     <li><code>Make/setup &lt;mode&gt;</code> <strong>exports</strong> a session variable:
       <pre><code>export MAKE_CMD="@make --no-print-directory -f &lt;Make&gt;/Makefile &quot;TARGET_DEPS=$^&quot;"</code></pre>
       <code>$^</code> is <em>not</em> a bash parameter — bash leaves it literal, so make expands it as the "prerequisites" automatic variable inside each recipe.</li>
-    <li>Each project Makefile delegates to the master via <code>$(MAKE_CMD)</code>:
-      <pre><code>exampleAPI.so: ../Common/include/numeric.h
-	$(MAKE_CMD) exampleAPI.so "SRC=exampleAPI.c" "MANIFEST=exampleAPI.h" "LDFLAGS=-lm"</code></pre></li>
-    <li>The master turns <code>TARGET_DEPS</code> into flags: <code>include/*.h</code> → <code>-I…</code> (and copies external headers), <code>…/bin/*.so</code> → <code>-L… -l&lt;name&gt;&lt;bits&gt;</code>, generates a public header with a computed <code>__OWNER__</code>, and emits <code>bin/&lt;name&gt;&lt;bits&gt;</code> / <code>bin/lib&lt;name&gt;&lt;bits&gt;.so</code>.</li>
+    <li>Each project Makefile delegates to the master via <code>$(MAKE_CMD)</code>. <code>c-calc/calc/Makefile</code>:
+      <pre><code>calc.so:
+	$(MAKE_CMD) calc.so "SRC=calc_ops.c" "MANIFEST=calc_ops.h"</code></pre>
+      and <code>c-calc/calc/test/Makefile</code>:
+      <pre><code>test: ../debug/bin/calc.so ../include/calc_ops.h
+	$(MAKE_CMD) test_calc "SRC=test_calc.c"</code></pre></li>
+    <li>The master turns <code>TARGET_DEPS</code> into flags: <code>include/*.h</code> → <code>-I…</code> (and copies external headers), <code>…/bin/*.so</code> → <code>-L… -l&lt;name&gt;&lt;bits&gt;</code> (so the test links <code>libcalc64.so</code>), generates a public header with a computed <code>__OWNER__</code>, and emits <code>bin/&lt;name&gt;&lt;bits&gt;</code> / <code>bin/lib&lt;name&gt;&lt;bits&gt;.so</code>.</li>
   </ol>
   <div class="note">The variable is a <strong>session</strong> export, so each build step runs in its own shell (<code>source Make/setup &lt;mode&gt; && … && make &lt;target&gt;</code>). It is named <strong><code>MAKE_CMD</code></strong> (not <code>MAKE</code>) on purpose: self-documenting, and it does <em>not</em> clobber make's built-in <code>$(MAKE)</code> (still used by the master for sub-directory recursion).</div>
   <div class="note"><strong>windows/POSIX:</strong> the <code>.so</code> files gcc produces are PE DLLs, and MinGW's <code>ld</code> resolves <code>-l&lt;name&gt;</code> only against an import library. The master emits a companion <code>lib&lt;name&gt;&lt;bits&gt;.a</code> next to each <code>.so</code> (gated on <code>MAKE_PE_LIBS</code>, a no-op on native Linux).</div>
@@ -156,17 +181,15 @@ max_iterations = 5</code></pre>
   <h2>Commands</h2>
   <table>
     <tr><th>Command</th><th>LLM?</th><th>Purpose</th></tr>
-    <tr><td><code>init</code></td><td>no</td><td>Interactive onboarding of a new project: writes the project TOML + a technical section in its <code>AGENTS.md</code>.</td></tr>
+    <tr><td><code>init</code></td><td>no</td><td>Onboard a new project: writes the project TOML, installs <code>Make/</code> (C/C++), and a technical section in its <code>AGENTS.md</code>.</td></tr>
     <tr><td><code>check --project X</code></td><td>probe</td><td>Validate the environment (workspace, project, AGENTS.md, adapter, VCS, LLM, SSH). No build.</td></tr>
     <tr><td><code>build-test --project X</code></td><td><strong>no</strong></td><td>Build in a fresh scratch + run the suites. Prints log + JSON + <code>RESULTAT : VERT/ROUGE</code>. Exit 0/1.</td></tr>
     <tr><td><code>run --project X</code></td><td><strong>yes</strong></td><td>The full goal-oriented cycle.</td></tr>
   </table>
-  <pre><code>yemaya init
-yemaya check --project Example
-yemaya build-test --project Example
-yemaya run --project Example --max-it 5 --goal-type zero_critical_bugs --dry-run
-yemaya run --project Example --goal-type feature_verified --feature "parser" \
-     --file src/exampleAPI.c --severity critical --auto-approve</code></pre>
+  <pre><code>cd examples/c-calc
+YEMAYA_HOME=.yemaya yemaya check --project calc
+YEMAYA_HOME=.yemaya yemaya build-test --project calc
+YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approve</code></pre>
   <p><code>run</code> options: <code>--max-it</code>, <code>--goal-type {zero_critical_bugs, feature_verified}</code>, <code>--feature</code>, <code>--severity</code> (repeatable), <code>--file</code> (repeatable), <code>--dry-run</code>/<code>--no-dry-run</code>, <code>--auto-approve</code>, <code>--non-interactive</code>.</p>
 </section>
 
@@ -174,6 +197,18 @@ yemaya run --project Example --goal-type feature_verified --feature "parser" \
   <h2>The run loop</h2>
   <p>Each iteration: build+test in a fresh scratch → LLM review → goal evaluation → LLM patch for the first blocking defect → gate → apply to a <strong>trial scratch</strong> + re-test. With <code>--dry-run</code> the workspace is <em>never</em> modified and no commit is made.</p>
   <p><strong>Stop reasons:</strong> goal reached · no actionable defect · convergence (a handled defect reappears) · <code>max-it</code> reached.</p>
+</section>
+
+<section id="stacks">
+  <h2>Stacks</h2>
+  <table>
+    <tr><th>Stack</th><th>Example</th><th>Build</th><th>Test</th></tr>
+    <tr><td>C/C++</td><td><a href="../examples/c-calc/">c-calc</a></td><td><code>Make/</code> master + <code>TARGET_DEPS</code></td><td>JSONL from the test binary</td></tr>
+    <tr><td>Python</td><td><a href="../examples/py-calc/">py-calc</a></td><td><code>compileall</code> (syntax)</td><td><code>unittest</code> (stdlib, via <code>test_cmd</code>)</td></tr>
+    <tr><td>JavaScript</td><td><a href="../examples/js-calc/">js-calc</a></td><td><code>node --check</code> per file</td><td><code>node &lt;file&gt;</code> (<code>node:assert</code>), JSONL</td></tr>
+    <tr><td>Node.js</td><td><a href="../examples/node-calc/">node-calc</a></td><td><code>package.json</code> / <code>test_cmd</code></td><td><code>node --test</code> (built-in, Node ≥ 18, offline)</td></tr>
+  </table>
+  <div class="note">The Python adapter supports a <code>{python}</code> placeholder in <code>build_cmd</code>/<code>test_cmd</code>, substituted with the real interpreter — so <code>test_cmd = "{python} -m unittest discover -s tests -v"</code> is portable across Windows (<code>py</code>) and Linux (<code>python3</code>).</div>
 </section>
 
 <section id="platforms">
@@ -193,8 +228,11 @@ yemaya run --project Example --goal-type feature_verified --feature "parser" \
     <tr><td><code>$(MAKE_CMD)</code> empty / <code>X: command not found</code></td><td>Crossed MSYS runtime (Git Bash driving an MSYS2 <code>make</code>). yemaya auto-selects a coherent MSYS2 bash.</td></tr>
     <tr><td><code>Cannot create temporary file in C:\WINDOWS\</code></td><td>Set <code>TMPDIR</code>/<code>TMP</code>/<code>TEMP</code> to a writable local dir.</td></tr>
     <tr><td><code>ld: cannot find -l&lt;name&gt;</code> (MSYS2)</td><td>Companion <code>.a</code> missing — ensure <code>PE_LIB_COPY</code> ran (MinGW detected via <code>gcc -dumpmachine</code>).</td></tr>
+    <tr><td><code>gcc</code> → "can't create … .o: Invalid argument"</td><td>The scratch is on a network/mounted drive. Keep <code>[scratch] root</code> on a <strong>local</strong> disk (default = system temp).</td></tr>
     <tr><td>Test binary <code>Permission denied</code> on a mounted drive</td><td>PE executables can't run from a network share. Keep the scratch on a local disk.</td></tr>
-    <tr><td><code>llm : ECHOUE</code> in <code>check</code></td><td>Wrong <code>base_url</code>/<code>key</code> or endpoint down. <code>build-test</code> needs no LLM.</td></tr>
+    <tr><td><code>llm : NON CONFIGURE</code> in <code>check</code></td><td>No <code>[llm]</code> section. Add one (see Configuration). <code>build-test</code> needs no LLM.</td></tr>
+    <tr><td><code>llm : ECHOUE</code> in <code>check</code></td><td>Wrong <code>base_url</code>/<code>key</code> or endpoint down.</td></tr>
+    <tr><td><code>python</code> not found (Python adapter)</td><td>Use the <code>{python}</code> placeholder in <code>test_cmd</code>/<code>build_cmd</code>.</td></tr>
     <tr><td><code>run</code> LLM call times out</td><td>The model is slow for large code-fix prompts. Raise <code>[llm] timeout</code>.</td></tr>
   </table>
 </section>
@@ -211,14 +249,18 @@ yemaya run --project Example --goal-type feature_verified --feature "parser" \
   gates.py           # patch gates
   patch.py           # patch application
   llm.py             # OpenAI/Ollama-compatible HTTP client (urllib)
-  init_proj.py       # onboarding wizard
+  init_proj.py       # onboarding (CLI + wizard)
   adapters/          # c_make, js_pure, nodejs, python_proj (+ base)
   agents/            # review, coder, tester
-  vcs/               # svn, git (+ base)</code></pre>
+  vcs/               # svn, git (+ base)
+  templates/Make/    # the C/C++ build master (packaged in the wheel)
+examples/
+  c-calc/ py-calc/ js-calc/ node-calc/   # self-contained, runnable examples
+doc/                 # this documentation (en + fr)</code></pre>
 </section>
 
 </main>
 </div>
-<footer>yemaya — Copyright (c) Romain Légault. <a href="fr.html" style="color:var(--acc)">Version française</a></footer>
+<footer>yemaya — Copyright (c) Romain Légault. <a href="fr.html" style="color:var(--acc)">Version française</a> · <a href="../examples/" style="color:var(--acc)">Examples</a></footer>
 </body>
 </html>

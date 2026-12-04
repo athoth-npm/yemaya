@@ -1,0 +1,7 @@
+# The Make master's shell script (and any .sh) MUST be LF: CRLF breaks `source`
+# and make recipes. Force LF in the repo AND on checkout (even with core.autocrlf).
+**/Make/setup text eol=lf
+**/*.sh text eol=lf
+
+# Normalize all other text files to LF in the repo.
+* text=auto

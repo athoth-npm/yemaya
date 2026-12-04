@@ -59,6 +59,10 @@ class PythonProjectAdapter(StackAdapter):
         custom_cmd = project_cfg.get("python", {}).get("build_cmd")
 
         if custom_cmd:
+            # {python} est substitue par l'executable reel : `python` n'est pas
+            # toujours sur le PATH (stub Microsoft Store sous Windows, python3 sous
+            # Linux). Le toml reste portable grace au placeholder.
+            custom_cmd = custom_cmd.replace("{python}", py_exe)
             proc = subprocess.run(
                 custom_cmd,
                 shell=True,
@@ -118,7 +122,8 @@ class PythonProjectAdapter(StackAdapter):
         test_cmd = py_cfg.get("test_cmd")
 
         if test_cmd:
-            full_cmd = test_cmd + (" " + " ".join(scope) if scope else "")
+            # {python} -> executable reel (portable Windows/Linux, voir build()).
+            full_cmd = test_cmd.replace("{python}", py_exe) + (" " + " ".join(scope) if scope else "")
             proc = subprocess.run(
                 full_cmd,
                 shell=True,
