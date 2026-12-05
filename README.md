@@ -67,7 +67,7 @@ You then have a `yemaya` command on your `PATH`.
 > **No pip?** You can also run it in place:
 > `PYTHONPATH=/path/to/yemaya python3 -m yemaya <command> --project <name>`
 
-### System dependencies (for the C/C++ `c-make` adapter)
+### System dependencies (for the C/C++ adapters `c-master` and `c-make`)
 
 | Need | Linux | windows/POSIX |
 |---|---|---|
@@ -81,6 +81,8 @@ You then have a `yemaya` command on your `PATH`.
 Install **MSYS2** on Windows and `pacman -S make mingw-w64-x86_64-gcc` (plus the
 coreutils) to get the windows/POSIX toolchain. yemaya auto-detects the MSYS2 root
 (`C:\msys64`, `C:\msys32`, …) and uses a **coherent** bash+make pair from it.
+
+The generic `c-make` adapter (a project with its own Makefile) needs only `make` + `gcc`; `bash`, `gawk` and `md5sum` are required by the `c-master` adapter (the `Make/` build master).
 
 ---
 
@@ -126,7 +128,7 @@ root = ""                   # empty = system temp dir (LOCAL disk by default)
 ```toml
 name    = "calc"
 path    = "calc"               # directory under the workspace
-adapter = "c-make"             # c-make | js-node | js-npm | python-stdlib
+adapter = "c-master"          # c-master | c-make | js-node | js-npm | python-stdlib
 vcs     = "none"               # svn | git | none
 shared  = false                # true = extra VCS gate for shared files
 
@@ -284,7 +286,7 @@ yemaya/
   llm.py             # lightweight OpenAI/Ollama-compatible HTTP client (urllib)
   init_proj.py       # interactive onboarding wizard
   templates/Make/    # the C/C++ build master (single source of truth, see its README)
-  adapters/          # c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
+  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester (LLM agents)
   vcs/               # svn, git (+ base)
 ```

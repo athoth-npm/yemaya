@@ -67,10 +67,11 @@
 
 <section id="examples">
   <h2>Examples (start here)</h2>
-  <p>The <a href="../examples/">examples/</a> directory ships four self-contained, runnable projects — one per stack. Every feature in this doc is demonstrated by running one of them. They share a single <strong>hermetic</strong> Yemaya home (<code>.yemaya/</code> right under <code>examples/</code>, no secrets), so the only prerequisite is the stack's runtime.</p>
+  <p>The <a href="../examples/">examples/</a> directory ships five self-contained, runnable projects — one per stack. Every feature in this doc is demonstrated by running one of them. They share a single <strong>hermetic</strong> Yemaya home (<code>.yemaya/</code> right under <code>examples/</code>, no secrets), so the only prerequisite is the stack's runtime.</p>
   <table>
     <tr><th>Example</th><th>Stack</th><th>Adapter</th><th>Runtime</th><th>Tests</th></tr>
-    <tr><td><a href="../examples/c-calc/">c-calc</a></td><td>C (shared lib)</td><td><code>c-make</code></td><td><code>make</code> + <code>gcc</code> (MSYS2/Linux)</td><td>5 (JSONL)</td></tr>
+    <tr><td><a href="../examples/c-calc/">c-calc</a></td><td>C (shared lib)</td><td><code>c-master</code></td><td><code>make</code> + <code>gcc</code> (MSYS2/Linux)</td><td>5 (JSONL)</td></tr>
+    <tr><td><a href="../examples/c-plain/">c-plain</a></td><td>C (generic)</td><td><code>c-make</code></td><td><code>make</code> + <code>gcc</code> (MSYS2/Linux)</td><td>5 (JSONL)</td></tr>
     <tr><td><a href="../examples/py-calc/">py-calc</a></td><td>Python</td><td><code>python-stdlib</code></td><td><code>python</code> ≥ 3.10</td><td>5 (unittest)</td></tr>
     <tr><td><a href="../examples/js-calc/">js-calc</a></td><td>JavaScript (pure)</td><td><code>js-node</code></td><td><code>node</code> ≥ 18</td><td>5 (node:assert)</td></tr>
     <tr><td><a href="../examples/node-calc/">node-calc</a></td><td>Node.js</td><td><code>js-npm</code></td><td><code>node</code> ≥ 18</td><td>5 (node:test)</td></tr>
@@ -160,7 +161,8 @@ pip install -e .</code></pre>
   <h3>System dependencies (per stack)</h3>
   <table>
     <tr><th>Stack</th><th>Runtime needed</th></tr>
-    <tr><td>C/C++ (<code>c-make</code>)</td><td><code>make</code> (GNU) + <code>gcc</code> + <code>bash</code> + <code>gawk</code> + <code>md5sum</code> — MSYS2 on Windows</td></tr>
+    <tr><td>C/C++ (<code>c-master</code>)</td><td><code>make</code> (GNU) + <code>gcc</code> + <code>bash</code> + <code>gawk</code> + <code>md5sum</code> — MSYS2 on Windows</td></tr>
+    <tr><td>C/C++ (<code>c-make</code>, generic)</td><td><code>make</code> (GNU) + <code>gcc</code> — MSYS2 on Windows</td></tr>
     <tr><td>Python (<code>python-stdlib</code>)</td><td><code>python</code> ≥ 3.10</td></tr>
     <tr><td>JavaScript (<code>js-node</code>)</td><td><code>node</code> ≥ 18</td></tr>
     <tr><td>Node.js (<code>js-npm</code>)</td><td><code>node</code> ≥ 18</td></tr>
@@ -192,7 +194,7 @@ root = ""                   # empty = system temp (a LOCAL disk). Override to re
   <h3>Project — <code>projets/&lt;name&gt;.toml</code> (from <code>examples/c-calc</code>)</h3>
   <pre><code>name   = "calc"
 path   = "calc"
-adapter = "c-make"
+adapter = "c-master"
 vcs    = "none"             # "svn" | "git" | "none"
 shared = true
 
@@ -248,7 +250,7 @@ test: ../debug/bin/calc.so ../include/calc_ops.h
   <h2>Adopting an existing project</h2>
   <p>yemaya <strong>adopts</strong> an existing project — it never rewrites it:</p>
   <ol>
-  <li><code>yemaya init --workspace &lt;ws&gt; --project &lt;name&gt; --adapter c-make --vcs svn</code>
+  <li><code>yemaya init --workspace &lt;ws&gt; --project &lt;name&gt; --adapter c-master --vcs svn</code>
       — mode <strong>adoption</strong>: existing sources and Makefiles are <strong>KEPT</strong>;
       writes <code>&lt;home&gt;/.yemaya/projets/&lt;name&gt;.toml</code> and appends a technical section to
       <code>&lt;name&gt;/AGENTS.md</code>.</li>
@@ -355,7 +357,7 @@ YEMAYA_HOME=.yemaya yemaya run --project c-calc --max-it 3 --dry-run --auto-appr
   patch.py           # patch application
   llm.py             # OpenAI/Ollama-compatible HTTP client (urllib)
   init_proj.py       # onboarding (CLI + wizard)
-  adapters/          # c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
+  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester
   vcs/               # svn, git, none (+ base)
   templates/Make/    # the C/C++ build master — packaged source of truth

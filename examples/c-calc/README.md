@@ -1,7 +1,7 @@
 # c-calc — C/C++ example (shared library)
 
 A small C library (`libcalc`) with an integration test that links against it,
-built through Yemaya's `Make/` + `TARGET_DEPS` contract.
+built through Yemaya's `c-master` adapter (`Make/` + `TARGET_DEPS` contract).
 
 ## What it demonstrates
 - The `Make/` master + `setup` (the build contract).

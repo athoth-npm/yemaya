@@ -1,13 +1,14 @@
 # Yemaya — Examples (FR)
 
-Quatre exemples executables — un par stack prise en charge. Ils partagent une
+Cinq exemples executables — un par stack prise en charge. Ils partagent une
 **unique** home Yemaya hermetique : `.yemaya/` juste sous `examples/` (config +
 un toml projet par exemple, **aucun secret**). La seule prerequis est le runtime
 de la stack.
 
 | Exemple | Stack | Adaptateur | Runtime requis | Tests |
 |---------|-------|-----------|----------------|-------|
-| [`c-calc`](c-calc/) | C (lib. partagee) | `c-make` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
+| [`c-calc`](c-calc/) | C (lib. partagee) | `c-master` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
+| [`c-plain`](c-plain/) | C (generique) | `c-make` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
 | [`py-calc`](py-calc/) | Python | `python-stdlib` | `python` (>= 3.10) | 5 (unittest) |
 | [`js-calc`](js-calc/) | JavaScript (pur) | `js-node` | `node` (>= 18) | 5 (node:assert) |
 | [`node-calc`](node-calc/) | Node.js | `js-npm` | `node` (>= 18) | 5 (node:test) |
@@ -22,10 +23,11 @@ examples/
   .yemaya/
     config.toml              # workspace = "." (le repertoire examples/), build_on = "local"
     projets/c-calc.toml      # path = "c-calc/calc"
+    projets/c-plain.toml     # path = "c-plain/calc"
     projets/py-calc.toml     # path = "py-calc/calc"
     projets/js-calc.toml     # path = "js-calc/calc"
     projets/node-calc.toml   # path = "node-calc/calc"
-  c-calc/  py-calc/  js-calc/  node-calc/
+  c-calc/  c-plain/  py-calc/  js-calc/  node-calc/
 ```
 
 ## Lancer un exemple
@@ -53,10 +55,16 @@ La commande `run` (boucle multi-agents avec LLM) exige une section `[llm]` dans
 
 ## Note C/C++
 
-L'exemple `c-calc` utilise le maitre de build `Make/` (Makefile + `setup`), dont
-la **source de verite est le package** : `yemaya/templates/Make/` (embarque dans
-le wheel). Les exemples ne le copient pas : yemaya le recupere au moment du build
-(scratch).
+Deux adaptateurs C/C++, deux histoires :
+
+- **`c-master`** (`c-calc`) — le **maitre de build** Yemaya (`Make/` : Makefile
+  + `setup`), dont la **source de verite est le package** : `yemaya/templates/Make/`
+  (embarque dans le wheel). Le Makefile projet delegue a `$(MAKE_CMD)` avec
+  `TARGET_DEPS` ; yemaya recupere le maitre au moment du build (scratch). Rien a
+  copier dans les exemples.
+- **`c-make`** (`c-plain`) — le projet C/C++ **generique** : son propre
+  `Makefile`, `gcc` + `make` seulement. Chaque etape lance un `make <cible>`
+  simple dans son repertoire.
 
 ## Aucun secret
 

@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from .base import StackAdapter
 from .c_make import CMakeAdapter
+from .c_master import CMasterAdapter
 from .js_node import JSNodeAdapter
 from .node_npm import JSNpmAdapter
 from .python_stdlib import PythonStdlibAdapter
 
 ADAPTERS: dict[str, type[StackAdapter]] = {
+    "c-master": CMasterAdapter,
     "c-make": CMakeAdapter,
     "js-node": JSNodeAdapter,
     "js-npm": JSNpmAdapter,
@@ -23,7 +25,7 @@ ADAPTERS: dict[str, type[StackAdapter]] = {
 #  @brief Noms historiques (avant l'harmonisation <lang>-<driver>) -> noms courants.
 #  Les toml existants continuent de fonctionner sans migration.
 ADAPTER_ALIASES: dict[str, str] = {
-    "c_make": "c-make",
+    "c_make": "c-master",
     "js_pure": "js-node",
     "nodejs": "js-npm",
     "node-npm": "js-npm",
@@ -35,7 +37,7 @@ ADAPTER_ALIASES: dict[str, str] = {
 #  @param key Identifiant brut (toml, CLI, …).
 #  @return Nom courant de passerelle (format <lang>-<driver>).
 def normalize_adapter(key: object) -> str:
-    name = str(key or "c-make").strip().lower()
+    name = str(key or "c-master").strip().lower()
     if name in ADAPTER_ALIASES:
         return ADAPTER_ALIASES[name]
     # Variante underscore des noms courants (ex. "js_node") -> tiret.
@@ -57,6 +59,7 @@ def get_adapter(project_cfg: dict) -> StackAdapter:
 __all__ = [
     "StackAdapter",
     "CMakeAdapter",
+    "CMasterAdapter",
     "JSNodeAdapter",
     "JSNpmAdapter",
     "PythonStdlibAdapter",

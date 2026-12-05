@@ -1,6 +1,6 @@
 name = "c-calc"
 path = "c-calc/calc"
-adapter = "c-make"
+adapter = "c-master"
 vcs = "none"
 shared = true
 

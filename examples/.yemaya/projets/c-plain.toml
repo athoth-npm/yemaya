@@ -1,0 +1,18 @@
+name = "c-plain"
+path = "c-plain/calc"
+adapter = "c-make"
+vcs = "none"
+shared = true
+
+[build]
+mode = "debug"
+bits = 64
+steps = [["c-plain/calc", "calc"], ["c-plain/calc/test", "test"]]
+test_binaries = ["test_calc"]
+test_bindir = "c-plain/calc/test"
+
+[test]
+suites = ["test/src/test_calc.c"]
+
+[agents]
+max_retries = 2

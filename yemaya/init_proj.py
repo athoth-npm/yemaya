@@ -1,6 +1,6 @@
 ## @file init_proj.py
 #  @brief Initialisation et onboarding interactif ou piloté par CLI d'un projet pour Yemaya.
-#  @details Prend en charge les passerelles c-make, js-node, js-npm et python-stdlib ainsi que le choix
+#  @details Prend en charge les passerelles c-master (fabrique), c-make (generique), js-node, js-npm et python-stdlib ainsi que le choix
 #           du VCS (svn, git, none). Déduit des valeurs par défaut quand c'est pertinent,
 #           affiche [défaut] pour validation par ENTREE et met à jour AGENTS.md.
 #  @author Romain Légault
@@ -142,7 +142,7 @@ def _ask_list(prompt: str, default: list[str] | None = None) -> list[str]:
 #  @param path_str Chemin saisi.
 #  @param adapter Passerelle sélectionnée.
 #  @return Tuple (est_valide, message_erreur).
-def _validate_workspace(path_str: str, adapter: str = "c-make") -> tuple[bool, str]:
+def _validate_workspace(path_str: str, adapter: str = "c-master") -> tuple[bool, str]:
     p = Path(path_str).expanduser()
     if not p.exists():
         return False, f"le répertoire '{p}' n'existe pas."
@@ -206,10 +206,10 @@ def _guess_project(workspace_str: str) -> str | None:
 
 ## @brief Construit le bloc Markdown d'onboarding technique pour AGENTS.md.
 #  @param name Nom du projet.
-#  @param adapter Passerelle de stack ("c-make", "js-node", "js-npm", "python-stdlib").
+#  @param adapter Passerelle de stack ("c-master", "c-make", "js-node", "js-npm", "python-stdlib").
 #  @param vcs_name VCS configuré ("svn", "git", "none").
-#  @param kind Type de cible principale pour c-make.
-#  @param target_name Nom de la cible pour c-make.
+#  @param kind Type de cible principale pour c-master (fabrique).
+#  @param target_name Nom de la cible pour c-master (fabrique).
 #  @param src_files Liste des fichiers sources détectés.
 #  @param manifest_files Liste des en-têtes/manifestes détectés.
 #  @return Chaîne Markdown délimitée par MARKER_START et MARKER_END.
@@ -295,7 +295,7 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
     if full_wizard or "adapter" not in explicit_fields:
         args.adapter = _ask_choice(
             "Passerelle de stack",
-            ["c-make", "js-node", "js-npm", "python-stdlib"],
+            ["c-master", "c-make", "js-node", "js-npm", "python-stdlib"],
             default=args.adapter,
         )
 
@@ -345,6 +345,7 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
                 default=args.deps,
             )
 
+    if args.adapter in ("c-master", "c-make"):
         if full_wizard or "mode" not in explicit_fields:
             args.mode = _ask_choice(
                 "Mode de build par défaut dans le .toml",
@@ -393,14 +394,14 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
 ## @brief Initialise ou adopte un projet dans l'espace de travail.
 #  @param workspace Répertoire racine contenant les projets.
 #  @param name Nom du projet.
-#  @param adapter Passerelle de stack ("c-make", "js-node", "js-npm", "python-stdlib").
+#  @param adapter Passerelle de stack ("c-master", "c-make", "js-node", "js-npm", "python-stdlib").
 #  @param vcs_name VCS ("svn", "git", "none").
-#  @param kind Type de cible principale ("exe", "shared" ou "static") pour c-make.
-#  @param with_header Génère un header initial si src/ est vide (c-make).
-#  @param deps Prérequis de cible ajoutés au Makefile projet (c-make).
+#  @param kind Type de cible principale ("exe", "shared" ou "static") pour c-master (fabrique).
+#  @param with_header Génère un header initial si src/ est vide (c-master).
+#  @param deps Prérequis de cible ajoutés au Makefile projet (c-master).
 #  @param goal Objectif fonctionnel optionnel pour AGENTS.md.
-#  @param mode Mode de build ("debug" ou "nodebug") pour c-make.
-#  @param bits Architecture cible (32 ou 64) pour c-make.
+#  @param mode Mode de build ("debug" ou "nodebug").
+#  @param bits Architecture cible (32 ou 64).
 #  @param max_retries Nombre maximal de retries agents.
 #  @param write_toml Génère projets/<name>.toml si True.
 #  @param force Écrase Makefile et .toml existants si True.
@@ -409,7 +410,7 @@ def init_project(
     workspace: Path,
     name: str,
     *,
-    adapter: str = "c-make",
+    adapter: str = "c-master",
     vcs_name: str = "svn",
     kind: str = "exe",
     with_header: bool = False,
@@ -444,7 +445,7 @@ def init_project(
     # Le maitre Make/ n'est PLUS installe dans le workspace : il vit dans le package
     # (yemaya/templates/Make, source de verite unique) et le scratch le copie du
     # template a chaque build (voir scratch.new). Le workspace ne porte que les projets.
-    if adapter == "c-make":
+    if adapter == "c-master":
         for sub in ("src", "test", "test/src", "doc", "bin", "tmp", "debug/bin", "debug/tmp"):
             d = proj_dir / sub
             if not d.exists():
@@ -595,6 +596,86 @@ def init_project(
             actions.append("Makefile généré")
         else:
             actions.append("Makefile existant conservé (utiliser --force pour régénérer)")
+    elif adapter == "c-make":
+        # Projet C generique : le projet porte son propre Makefile (pas de maitre Yemaya).
+        # GCC + make suffisent ; la sortie est decidee par le Makefile du projet (bin/ ici).
+        for sub in ("src", "test", "test/src"):
+            d = proj_dir / sub
+            if not d.exists():
+                d.mkdir(parents=True, exist_ok=True)
+                actions.append(f"dossier créé : {sub}/")
+
+        existing_srcs = sorted(p.name for p in (proj_dir / "src").glob("*.c"))
+        if not existing_srcs:
+            src_name = "main.c"
+            (proj_dir / "src" / src_name).write_text(
+                f"int {name}_run(void) {{\n"
+                f"    return 0;\n"
+                f"}}\n\n"
+                f"#ifndef UNIT_TEST\n"
+                f"int main(void) {{\n"
+                f"    return {name}_run();\n"
+                f"}}\n"
+                f"#endif\n",
+                encoding="utf-8",
+            )
+            existing_srcs.append(src_name)
+            actions.append(f"squelette créé : src/{src_name}")
+
+        test_src_dir = proj_dir / "test" / "src"
+        test_files = sorted(p.name for p in test_src_dir.glob("*.c"))
+        test_makefile_path = proj_dir / "test" / "Makefile"
+        if not test_makefile_path.exists():
+            test_makefile_path.write_text(
+                f"# Makefile de test de {name} (projet C generique : Makefile propre, pas de maitre)\n\n"
+                f"CC ?= gcc\n"
+                f"CFLAGS ?= -Wall -Wextra\n\n"
+                f"test_{name}: src/test_{name}.c\n"
+                f"\t$(CC) $(CFLAGS) -o $@ $<\n\n"
+                f".PHONY: test clean\n"
+                f"test: test_{name}\n\n"
+                f"clean:\n"
+                f"\trm -f test_{name}\n",
+                encoding="utf-8",
+            )
+            actions.append("Makefile de test généré : test/Makefile")
+        if not test_files:
+            first_src = existing_srcs[0]
+            test_file = f"test_{name}.c"
+            (test_src_dir / test_file).write_text(
+                "#include <stdio.h>\n\n"
+                "#define UNIT_TEST\n"
+                f'#include "../../src/{first_src}"\n\n'
+                "int main(void) {\n"
+                f'    printf("{{\\"suite\\": \\"{name}\\", \\"case\\": \\"smoke\\", \\"status\\": \\"pass\\", \\"msg\\": \\"ok\\", \\"file\\": \\"test/src/{test_file}\\", \\"line\\": 10}}\n");\n'
+                f'    printf("{{\\"suite\\": \\"__run__\\", \\"status\\": \\"pass\\", \\"total\\": 1, \\"passed\\": 1, \\"failed\\": 0}}\n");\n'
+                "    return 0;\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            test_files.append(test_file)
+            actions.append(f"squelette créé : test/src/{test_file}")
+
+        target_name = name
+        makefile_path = proj_dir / "Makefile"
+        makefile_generated = force or not makefile_path.exists()
+        if makefile_generated:
+            src_val = " ".join(existing_srcs)
+            makefile_path.write_text(
+                f"# Makefile de {name} (projet C generique : son propre Makefile, pas de maitre Yemaya)\n\n"
+                f"CC ?= gcc\n"
+                f"CFLAGS ?= -Wall -Wextra\n\n"
+                f".PHONY: {name} clean\n\n"
+                f"{name}: {src_val}\n"
+                f"\t@mkdir -p bin\n"
+                f"\t$(CC) $(CFLAGS) -o bin/$@ $^\n\n"
+                f"clean:\n"
+                f"\trm -rf bin\n",
+                encoding="utf-8",
+            )
+            actions.append("Makefile généré")
+        else:
+            actions.append("Makefile existant conservé (utiliser --force pour régénérer)")
     else:
         proj_dir.mkdir(parents=True, exist_ok=True)
         actions.append(f"projet préparé pour la passerelle '{adapter}'")
@@ -618,7 +699,7 @@ def init_project(
                 "shared = false",
                 "",
             ]
-            if adapter == "c-make":
+            if adapter == "c-master":
                 suites_toml = ", ".join(f'"test/{t}"' for t in test_files)
                 lines.extend([
                     "[build]",
@@ -629,6 +710,21 @@ def init_project(
                     # Le maitre place le binaire dans <dir du Makefile>/<SUBDIR> :
                     # le Makefile de test est dans test/ -> test/debug/bin (debug) ou test/bin (nodebug).
                     f'test_bindir = "{name}/test/debug/bin"',
+                    "",
+                    "[test]",
+                    f"suites = [{suites_toml}]",
+                    "",
+                ])
+            elif adapter == "c-make":
+                suites_toml = ", ".join(f'"test/{t}"' for t in test_files)
+                lines.extend([
+                    "[build]",
+                    f'mode = "{mode}"',
+                    f"bits = {bits}",
+                    f'steps = [["{name}", "{name}"], ["{name}/test", "test"]]',
+                    f'test_binaries = ["test_{name}"]',
+                    # Le binaire de test est produit par le Makefile de test dans test/.
+                    f'test_bindir = "{name}/test"',
                     "",
                     "[test]",
                     f"suites = [{suites_toml}]",
@@ -657,7 +753,7 @@ def init_project(
     next = [
         f"Vérifier/compléter la section 'Objectif & Périmètre Fonctionnel' dans {proj_dir / 'AGENTS.md'}",
     ]
-    if adapter == "c-make" and not makefile_generated:
+    if adapter in ("c-master", "c-make") and not makefile_generated:
         next.append(
             f"Aligner 'steps' du toml sur les cibles du Makefile existant de {name} "
             f"(la cible générée {target_name} n'y existe pas forcément, ex. shell puis test)"
@@ -719,9 +815,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--adapter",
         "--stack",
         dest="adapter",
-        choices=["c-make", "python-stdlib", "js-node", "js-npm",
+        choices=["c-master", "c-make", "python-stdlib", "js-node", "js-npm",
                  "c_make", "js_pure", "nodejs", "node-npm", "python"],
-        default="c-make",
+        default="c-master",
         help="Passerelle de stack (format <lang>-<driver> ; les noms legacy sont acceptés)",
     )
     parser.add_argument(
@@ -733,13 +829,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--workspace", default="", help="Répertoire racine contenant les projets")
     parser.add_argument("--project", default="", help="Nom du projet à créer ou adopter")
-    parser.add_argument("--kind", choices=["exe", "shared", "static"], default="exe", help="Type de cible (c-make)")
-    parser.add_argument("--with-header", dest="with_header", action="store_true", default=False, help="Crée un header initial (c-make)")
+    parser.add_argument("--kind", choices=["exe", "shared", "static"], default="exe", help="Type de cible (c-master)")
+    parser.add_argument("--with-header", dest="with_header", action="store_true", default=False, help="Crée un header initial (c-master)")
     parser.add_argument("--no-header", dest="with_header", action="store_false", help="Ne crée pas de header initial")
     parser.add_argument("--dep", dest="deps", action="append", default=[], help="Prérequis de cible (répétable)")
     parser.add_argument("--goal", default="", help="Objectif fonctionnel à inscrire dans AGENTS.md")
-    parser.add_argument("--mode", choices=["debug", "nodebug"], default="debug", help="Mode de build initial (c-make)")
-    parser.add_argument("--bits", type=int, choices=[32, 64], default=64, help="Architecture cible 32 ou 64 (c-make)")
+    parser.add_argument("--mode", choices=["debug", "nodebug"], default="debug", help="Mode de build initial (c-master, c-make)")
+    parser.add_argument("--bits", type=int, choices=[32, 64], default=64, help="Architecture cible 32 ou 64 (c-master, c-make)")
     parser.add_argument("--max-retries", type=int, default=2, help="Nombre max de retries agents")
     parser.add_argument("--no-toml", dest="no_toml", action="store_true", default=False, help="Ne génère pas projets/<nom>.toml")
     parser.add_argument("--write-toml", dest="no_toml", action="store_false", help="Génère projets/<nom>.toml")

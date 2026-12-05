@@ -101,7 +101,7 @@ is missing locally, the generic `%.h` rule copies it from the other project's
 
 ## Using it with Yemaya
 
-For every build step, the `c-make` adapter runs, in a fresh POSIX shell inside
+For every build step, the `c-master` adapter runs, in a fresh POSIX shell inside
 the scratch directory:
 
 ```sh
