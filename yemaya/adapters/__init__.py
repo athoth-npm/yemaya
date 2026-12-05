@@ -15,7 +15,7 @@ from .python_proj import PythonProjectAdapter
 ADAPTERS: dict[str, type[StackAdapter]] = {
     "c-make": CMakeAdapter,
     "js-node": JSPureAdapter,
-    "node-npm": NodeJSAdapter,
+    "js-npm": NodeJSAdapter,
     "python-stdlib": PythonProjectAdapter,
 }
 
@@ -25,7 +25,8 @@ ADAPTERS: dict[str, type[StackAdapter]] = {
 ADAPTER_ALIASES: dict[str, str] = {
     "c_make": "c-make",
     "js_pure": "js-node",
-    "nodejs": "node-npm",
+    "nodejs": "js-npm",
+    "node-npm": "js-npm",
     "python": "python-stdlib",
 }
 

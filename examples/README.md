@@ -9,7 +9,7 @@ projet, **aucun secret**), il suffit du runtime de la stack pour l'executer.
 | [`c-calc`](c-calc/) | C (lib. partagee) | `c-make` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
 | [`py-calc`](py-calc/) | Python | `python-stdlib` | `python` (>= 3.10) | 5 (unittest) |
 | [`js-calc`](js-calc/) | JavaScript (pur) | `js-node` | `node` (>= 18) | 5 (node:assert) |
-| [`node-calc`](node-calc/) | Node.js | `node-npm` | `node` (>= 18) | 5 (node:test) |
+| [`node-calc`](node-calc/) | Node.js | `js-npm` | `node` (>= 18) | 5 (node:test) |
 
 ## Comment lancer un exemple
 

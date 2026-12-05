@@ -20,7 +20,7 @@ from .base import StackAdapter
 class NodeJSAdapter(StackAdapter):
     ## @var adapter_name
     #  @brief Nom de la passerelle Node.js.
-    adapter_name: str = "node-npm"
+    adapter_name: str = "js-npm"
 
     ## @brief Résout le répertoire du projet.
     #  @param project_cfg Configuration du projet.
@@ -102,7 +102,7 @@ class NodeJSAdapter(StackAdapter):
         logs: list[str] = [build_res["log"]]
         if not build_res["ok"]:
             fail_entry = {
-                "suite": "node-npm",
+                "suite": "js-npm",
                 "case": "build",
                 "status": "fail",
                 "msg": build_res["log"].strip() or "build failed",
@@ -147,7 +147,7 @@ class NodeJSAdapter(StackAdapter):
         logs.append(out)
         passed = proc.returncode == 0
         entry = {
-            "suite": "node-npm",
+            "suite": "js-npm",
             "case": "test_suite",
             "status": "pass" if passed else "fail",
             "msg": "ok" if passed else (out.strip()[-500:] or f"exit code {proc.returncode}"),

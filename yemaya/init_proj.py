@@ -1,6 +1,6 @@
 ## @file init_proj.py
 #  @brief Initialisation et onboarding interactif ou piloté par CLI d'un projet pour Yemaya.
-#  @details Prend en charge les passerelles c-make, js-node, node-npm et python-stdlib ainsi que le choix
+#  @details Prend en charge les passerelles c-make, js-node, js-npm et python-stdlib ainsi que le choix
 #           du VCS (svn, git, none). Déduit des valeurs par défaut quand c'est pertinent,
 #           affiche [défaut] pour validation par ENTREE et met à jour AGENTS.md.
 #  @author Romain Légault
@@ -206,7 +206,7 @@ def _guess_project(workspace_str: str) -> str | None:
 
 ## @brief Construit le bloc Markdown d'onboarding technique pour AGENTS.md.
 #  @param name Nom du projet.
-#  @param adapter Passerelle de stack ("c-make", "js-node", "node-npm", "python-stdlib").
+#  @param adapter Passerelle de stack ("c-make", "js-node", "js-npm", "python-stdlib").
 #  @param vcs_name VCS configuré ("svn", "git", "none").
 #  @param kind Type de cible principale pour c-make.
 #  @param target_name Nom de la cible pour c-make.
@@ -295,7 +295,7 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
     if full_wizard or "adapter" not in explicit_fields:
         args.adapter = _ask_choice(
             "Passerelle de stack",
-            ["c-make", "js-node", "node-npm", "python-stdlib"],
+            ["c-make", "js-node", "js-npm", "python-stdlib"],
             default=args.adapter,
         )
 
@@ -393,7 +393,7 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
 ## @brief Initialise ou adopte un projet dans l'espace de travail.
 #  @param workspace Répertoire racine contenant les projets.
 #  @param name Nom du projet.
-#  @param adapter Passerelle de stack ("c-make", "js-node", "node-npm", "python-stdlib").
+#  @param adapter Passerelle de stack ("c-make", "js-node", "js-npm", "python-stdlib").
 #  @param vcs_name VCS ("svn", "git", "none").
 #  @param kind Type de cible principale ("exe", "shared" ou "static") pour c-make.
 #  @param with_header Génère un header initial si src/ est vide (c-make).
@@ -634,7 +634,7 @@ def init_project(
                     f"suites = [{suites_toml}]",
                     "",
                 ])
-            elif adapter == "node-npm":
+            elif adapter == "js-npm":
                 lines.extend([
                     "[node]",
                     'pkg_manager = "npm"',
@@ -719,8 +719,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--adapter",
         "--stack",
         dest="adapter",
-        choices=["c-make", "python-stdlib", "js-node", "node-npm",
-                 "c_make", "js_pure", "nodejs", "python"],
+        choices=["c-make", "python-stdlib", "js-node", "js-npm",
+                 "c_make", "js_pure", "nodejs", "node-npm", "python"],
         default="c-make",
         help="Passerelle de stack (format <lang>-<driver> ; les noms legacy sont acceptés)",
     )

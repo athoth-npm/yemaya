@@ -5,7 +5,7 @@
 > review the code, fix defects, and re-test — until a goal is reached.
 
 Agnostic by design: it works across build **adapters** (C/C++ + the bundled
-`Make/` master, plus `js-node`, `node-npm`, `python-stdlib`) and **VCS**
+`Make/` master, plus `js-node`, `js-npm`, `python-stdlib`) and **VCS**
 backends (SVN, Git).
 
 ---
@@ -126,7 +126,7 @@ root = ""                   # empty = system temp dir (LOCAL disk by default)
 ```toml
 name    = "calc"
 path    = "calc"               # directory under the workspace
-adapter = "c-make"             # c-make | js-node | node-npm | python-stdlib
+adapter = "c-make"             # c-make | js-node | js-npm | python-stdlib
 vcs     = "none"               # svn | git | none
 shared  = false                # true = extra VCS gate for shared files
 
@@ -283,7 +283,7 @@ yemaya/
   llm.py             # lightweight OpenAI/Ollama-compatible HTTP client (urllib)
   init_proj.py       # interactive onboarding wizard
   templates/Make/    # the C/C++ build master (single source of truth, see its README)
-  adapters/          # c-make, js-node, node-npm, python-stdlib (+ base; legacy names aliased)
+  adapters/          # c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester (LLM agents)
   vcs/               # svn, git (+ base)
 ```

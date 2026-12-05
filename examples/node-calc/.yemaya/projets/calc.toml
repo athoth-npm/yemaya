@@ -1,6 +1,6 @@
 name = "calc"
 path = "calc"
-adapter = "node-npm"
+adapter = "js-npm"
 vcs = "none"
 
 [node]

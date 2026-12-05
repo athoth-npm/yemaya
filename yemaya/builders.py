@@ -1,5 +1,5 @@
 ## @file builders.py
-#  @brief Pont de build et de test reliant Yemaya aux adaptateurs de stack (c-make, js-node, node-npm, python-stdlib).
+#  @brief Pont de build et de test reliant Yemaya aux adaptateurs de stack (c-make, js-node, js-npm, python-stdlib).
 #  @details Fournit des fonctions utilitaires simples pour préparer l'environnement,
 #           compiler/vérifier un projet et exécuter sa suite de tests via la passerelle configurée.
 #  @author Romain Légault

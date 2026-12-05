@@ -6,7 +6,7 @@
 > qu'un objectif soit atteint.
 
 Agnostique par conception : il fonctionne avec plusieurs **passerelles** de build
-(C/C++ + le maître `Make/` embarqué, plus `js-node`, `node-npm`, `python-stdlib`)
+(C/C++ + le maître `Make/` embarqué, plus `js-node`, `js-npm`, `python-stdlib`)
 et plusieurs **VCS** (SVN, Git).
 
 ---
@@ -129,7 +129,7 @@ root = ""                   # vide = dossier temp système (disque LOCAL par dé
 ```toml
 name    = "calc"
 path    = "calc"               # répertoire sous le workspace
-adapter = "c-make"             # c-make | js-node | node-npm | python-stdlib
+adapter = "c-make"             # c-make | js-node | js-npm | python-stdlib
 vcs     = "none"               # svn | git | none
 shared  = false                # true = gate VCS additionnel pour fichiers partagés
 
@@ -288,7 +288,7 @@ yemaya/
   llm.py             # client HTTP léger compatible OpenAI/Ollama (urllib)
   init_proj.py       # wizard d'onboarding interactif
   templates/Make/    # le maître C/C++ de build (source de vérité, voir son README)
-  adapters/          # c-make, js-node, node-npm, python-stdlib (+ base ; noms legacy aliasés)
+  adapters/          # c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés)
   agents/            # review, coder, tester (agents LLM)
   vcs/               # svn, git (+ base)
 ```

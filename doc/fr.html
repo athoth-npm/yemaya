@@ -73,7 +73,7 @@
     <tr><td><a href="../examples/c-calc/">c-calc</a></td><td>C (lib. partagée)</td><td><code>c-make</code></td><td><code>make</code> + <code>gcc</code> (MSYS2/Linux)</td><td>5 (JSONL)</td></tr>
     <tr><td><a href="../examples/py-calc/">py-calc</a></td><td>Python</td><td><code>python-stdlib</code></td><td><code>python</code> ≥ 3.10</td><td>5 (unittest)</td></tr>
     <tr><td><a href="../examples/js-calc/">js-calc</a></td><td>JavaScript (pur)</td><td><code>js-node</code></td><td><code>node</code> ≥ 18</td><td>5 (node:assert)</td></tr>
-    <tr><td><a href="../examples/node-calc/">node-calc</a></td><td>Node.js</td><td><code>node-npm</code></td><td><code>node</code> ≥ 18</td><td>5 (node:test)</td></tr>
+    <tr><td><a href="../examples/node-calc/">node-calc</a></td><td>Node.js</td><td><code>js-npm</code></td><td><code>node</code> ≥ 18</td><td>5 (node:test)</td></tr>
   </table>
   <h3>Lancer l'exemple C/C++, de bout en bout</h3>
   <pre><code>cd examples/c-calc
@@ -163,7 +163,7 @@ pip install -e .</code></pre>
     <tr><td>C/C++ (<code>c-make</code>)</td><td><code>make</code> (GNU) + <code>gcc</code> + <code>bash</code> + <code>gawk</code> + <code>md5sum</code> — MSYS2 sous Windows</td></tr>
     <tr><td>Python (<code>python-stdlib</code>)</td><td><code>python</code> ≥ 3.10</td></tr>
     <tr><td>JavaScript (<code>js-node</code>)</td><td><code>node</code> ≥ 18</td></tr>
-    <tr><td>Node.js (<code>node-npm</code>)</td><td><code>node</code> ≥ 18</td></tr>
+    <tr><td>Node.js (<code>js-npm</code>)</td><td><code>node</code> ≥ 18</td></tr>
     <tr><td>VCS</td><td><code>svn</code> et/ou <code>git</code></td></tr>
     <tr><td>LLM (<code>run</code> / <code>check</code>)</td><td>un endpoint compatible OpenAI</td></tr>
   </table>
@@ -354,7 +354,7 @@ YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approv
   patch.py           # application de patch
   llm.py             # client HTTP compatible OpenAI/Ollama (urllib)
   init_proj.py       # onboarding (CLI + wizard)
-  adapters/          # c-make, js-node, node-npm, python-stdlib (+ base ; noms legacy aliasés)
+  adapters/          # c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés)
   agents/            # review, coder, tester
   vcs/               # svn, git, none (+ base)
   templates/Make/    # le maitre de build C/C++ — source de verite du package
