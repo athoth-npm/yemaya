@@ -6,10 +6,10 @@ projet, **aucun secret**), il suffit du runtime de la stack pour l'executer.
 
 | Exemple | Stack | Adaptateur | Runtime requis | Tests |
 |---------|-------|-----------|----------------|-------|
-| [`c-calc`](c-calc/) | C (lib. partagee) | `c_make` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
-| [`py-calc`](py-calc/) | Python | `python` | `python` (>= 3.10) | 5 (unittest) |
-| [`js-calc`](js-calc/) | JavaScript (pur) | `js_pure` | `node` (>= 18) | 5 (node:assert) |
-| [`node-calc`](node-calc/) | Node.js | `nodejs` | `node` (>= 18) | 5 (node:test) |
+| [`c-calc`](c-calc/) | C (lib. partagee) | `c-make` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
+| [`py-calc`](py-calc/) | Python | `python-stdlib` | `python` (>= 3.10) | 5 (unittest) |
+| [`js-calc`](js-calc/) | JavaScript (pur) | `js-node` | `node` (>= 18) | 5 (node:assert) |
+| [`node-calc`](node-calc/) | Node.js | `node-npm` | `node` (>= 18) | 5 (node:test) |
 
 ## Comment lancer un exemple
 

@@ -20,7 +20,7 @@ from .base import StackAdapter
 class PythonProjectAdapter(StackAdapter):
     ## @var adapter_name
     #  @brief Nom de la passerelle Python.
-    adapter_name: str = "python"
+    adapter_name: str = "python-stdlib"
 
     ## @brief Résout le répertoire du projet.
     #  @param project_cfg Configuration du projet.

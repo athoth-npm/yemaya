@@ -4,14 +4,14 @@ Des modules JS avec un test utilisant `node:assert` (pas de framework, pas de
 `package.json` obligatoire).
 
 ## Ce que ca demontre
-- L'adaptateur `js_pure` (build = `node --check` sur chaque fichier, tests = `node <file>`).
+- L'adaptateur `js-node` (build = `node --check` sur chaque fichier, tests = `node <file>`).
 - La collecte JSONL de la sortie du test.
 
 ## Structure
 ```
 js-calc/
   .yemaya/config.toml        # workspace = "." , build_on = "local"
-  .yemaya/projets/calc.toml  # adapter js_pure, suites = ["test/calc.test.js"]
+  .yemaya/projets/calc.toml  # adapter js-node, suites = ["test/calc.test.js"]
   calc/
     calc.js                  # add/sub/mul/div (module.exports)
     test/calc.test.js        # 5 cas node:assert, JSONL

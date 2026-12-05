@@ -24,8 +24,8 @@ from .base import StackAdapter
 #  @brief Adaptateur de build et de test pour l'écosystème C/C++ + Make/.
 class CMakeAdapter(StackAdapter):
     ## @var adapter_name
-    #  @brief Nom de la passerelle C/C++.
-    adapter_name: str = "c_make"
+    #  @brief Nom de la passerelle C/C++ (format <lang>-<driver>).
+    adapter_name: str = "c-make"
 
     ## @brief Construit les variables d'environnement dérivées de la configuration projet.
     #  @param project_cfg Configuration du projet.
@@ -195,15 +195,12 @@ class CMakeAdapter(StackAdapter):
     #  @return Dictionnaire d'état {"ready": bool, "make_dir": str, "env": dict}.
     def prepare_env(self, project_cfg: dict, workdir: Path) -> dict:
         env = self._build_env(project_cfg)
-        make_dir = workdir / "Make"
-        if not make_dir.is_dir():
-            # Make/ absent du workspace : le template embarqué est la source de
-            # vérité (le scratch le récupère, voir scratch.new). Le build reste opérant.
-            template = Path(__file__).parent.parent / "templates" / "Make"
-            if (template / "Makefile").is_file():
-                make_dir = template
+        # Le maitre Make/ vit dans le package (templates/Make) : source de verite
+        # unique. Le workspace n'en porte plus ; le scratch le copie du template
+        # (voir scratch.new). Le build est operant des lors que le template existe.
+        make_dir = Path(__file__).parent.parent / "templates" / "Make"
         return {
-            "ready": make_dir.is_dir(),
+            "ready": (make_dir / "Makefile").is_file(),
             "make_dir": str(make_dir),
             "env": env,
         }

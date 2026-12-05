@@ -17,7 +17,7 @@ from pathlib import Path
 #  @brief Classe de base abstraite représentant une passerelle vers un système de build/test.
 class StackAdapter(ABC):
     ## @var adapter_name
-    #  @brief Identifiant court de la passerelle (ex. "c_make", "js_pure", "nodejs", "python").
+    #  @brief Identifiant court de la passerelle (format <lang>-<driver>, ex. "c-make", "js-node").
     adapter_name: str = "base"
 
     ## @brief Prépare ou vérifie l'environnement d'exécution pour le projet.

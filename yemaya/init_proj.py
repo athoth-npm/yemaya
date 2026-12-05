@@ -1,6 +1,6 @@
 ## @file init_proj.py
 #  @brief Initialisation et onboarding interactif ou piloté par CLI d'un projet pour Yemaya.
-#  @details Prend en charge les passerelles c_make, js_pure, nodejs et python ainsi que le choix
+#  @details Prend en charge les passerelles c-make, js-node, node-npm et python-stdlib ainsi que le choix
 #           du VCS (svn, git, none). Déduit des valeurs par défaut quand c'est pertinent,
 #           affiche [défaut] pour validation par ENTREE et met à jour AGENTS.md.
 #  @author Romain Légault
@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-import shutil
 import sys
 
 from . import config as Cfg
+from .adapters import normalize_adapter
 
 ## @var MARKER_START
 #  @brief Balise d'ouverture de la section technique générée dans AGENTS.md.
@@ -142,14 +142,14 @@ def _ask_list(prompt: str, default: list[str] | None = None) -> list[str]:
 #  @param path_str Chemin saisi.
 #  @param adapter Passerelle sélectionnée.
 #  @return Tuple (est_valide, message_erreur).
-def _validate_workspace(path_str: str, adapter: str = "c_make") -> tuple[bool, str]:
+def _validate_workspace(path_str: str, adapter: str = "c-make") -> tuple[bool, str]:
     p = Path(path_str).expanduser()
     if not p.exists():
         return False, f"le répertoire '{p}' n'existe pas."
     if not p.is_dir():
         return False, f"'{p}' existe mais n'est pas un répertoire."
-    if adapter == "c_make" and not (p / "Make" / "Makefile").is_file():
-        print(f"  ! Avertissement : '{p / 'Make' / 'Makefile'}' est introuvable.")
+    # Le maitre Make/ n'est plus attendu dans le workspace : il vit dans le package
+    # (templates/Make) et le scratch le copie a chaque build.
     return True, ""
 
 
@@ -206,10 +206,10 @@ def _guess_project(workspace_str: str) -> str | None:
 
 ## @brief Construit le bloc Markdown d'onboarding technique pour AGENTS.md.
 #  @param name Nom du projet.
-#  @param adapter Passerelle de stack ("c_make", "js_pure", "nodejs", "python").
+#  @param adapter Passerelle de stack ("c-make", "js-node", "node-npm", "python-stdlib").
 #  @param vcs_name VCS configuré ("svn", "git", "none").
-#  @param kind Type de cible principale pour c_make.
-#  @param target_name Nom de la cible pour c_make.
+#  @param kind Type de cible principale pour c-make.
+#  @param target_name Nom de la cible pour c-make.
 #  @param src_files Liste des fichiers sources détectés.
 #  @param manifest_files Liste des en-têtes/manifestes détectés.
 #  @return Chaîne Markdown délimitée par MARKER_START et MARKER_END.
@@ -295,7 +295,7 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
     if full_wizard or "adapter" not in explicit_fields:
         args.adapter = _ask_choice(
             "Passerelle de stack",
-            ["c_make", "js_pure", "nodejs", "python"],
+            ["c-make", "js-node", "node-npm", "python-stdlib"],
             default=args.adapter,
         )
 
@@ -324,7 +324,8 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
             validator=_validate_project_name,
         )
 
-    if args.adapter == "c_make":
+    args.adapter = normalize_adapter(args.adapter)
+    if args.adapter == "c-make":
         if full_wizard or "kind" not in explicit_fields:
             args.kind = _ask_choice(
                 "Type de cible principale",
@@ -392,14 +393,14 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
 ## @brief Initialise ou adopte un projet dans l'espace de travail.
 #  @param workspace Répertoire racine contenant les projets.
 #  @param name Nom du projet.
-#  @param adapter Passerelle de stack ("c_make", "js_pure", "nodejs", "python").
+#  @param adapter Passerelle de stack ("c-make", "js-node", "node-npm", "python-stdlib").
 #  @param vcs_name VCS ("svn", "git", "none").
-#  @param kind Type de cible principale ("exe", "shared" ou "static") pour c_make.
-#  @param with_header Génère un header initial si src/ est vide (c_make).
-#  @param deps Prérequis de cible ajoutés au Makefile projet (c_make).
+#  @param kind Type de cible principale ("exe", "shared" ou "static") pour c-make.
+#  @param with_header Génère un header initial si src/ est vide (c-make).
+#  @param deps Prérequis de cible ajoutés au Makefile projet (c-make).
 #  @param goal Objectif fonctionnel optionnel pour AGENTS.md.
-#  @param mode Mode de build ("debug" ou "nodebug") pour c_make.
-#  @param bits Architecture cible (32 ou 64) pour c_make.
+#  @param mode Mode de build ("debug" ou "nodebug") pour c-make.
+#  @param bits Architecture cible (32 ou 64) pour c-make.
 #  @param max_retries Nombre maximal de retries agents.
 #  @param write_toml Génère projets/<name>.toml si True.
 #  @param force Écrase Makefile et .toml existants si True.
@@ -408,7 +409,7 @@ def init_project(
     workspace: Path,
     name: str,
     *,
-    adapter: str = "c_make",
+    adapter: str = "c-make",
     vcs_name: str = "svn",
     kind: str = "exe",
     with_header: bool = False,
@@ -420,6 +421,7 @@ def init_project(
     write_toml: bool = True,
     force: bool = False,
 ) -> dict:
+    adapter = normalize_adapter(adapter)
     ok_ws, err_ws = _validate_workspace(str(workspace), adapter)
     if not ok_ws:
         raise FileNotFoundError(f"Workspace invalide : {err_ws}")
@@ -439,22 +441,10 @@ def init_project(
     target_name = name
     makefile_generated = False
 
-    if adapter == "c_make":
-        make_root = ws_resolved / "Make"
-        if not (make_root / "Makefile").is_file():
-            # Le contrat C/C++ exige le répertoire Make/ (maitre + setup). S'il est
-            # absent du workspace, on l'installe depuis le template embarqué dans le
-            # package yemaya (pip install seul suffit) ; idempotent, ne surcharge jamais.
-            template_root = Path(__file__).parent / "templates" / "Make"
-            if (template_root / "Makefile").is_file():
-                shutil.copytree(template_root, make_root, dirs_exist_ok=True)
-                actions.append("Make/ installé depuis le template yemaya (Makefile, setup, setup.bat, include/)")
-            else:
-                raise FileNotFoundError(
-                    f"Makefile générique introuvable dans : {make_root} "
-                    f"(et template yemaya absent : {template_root})"
-                )
-
+    # Le maitre Make/ n'est PLUS installe dans le workspace : il vit dans le package
+    # (yemaya/templates/Make, source de verite unique) et le scratch le copie du
+    # template a chaque build (voir scratch.new). Le workspace ne porte que les projets.
+    if adapter == "c-make":
         for sub in ("src", "test", "test/src", "doc", "bin", "tmp", "debug/bin", "debug/tmp"):
             d = proj_dir / sub
             if not d.exists():
@@ -628,7 +618,7 @@ def init_project(
                 "shared = false",
                 "",
             ]
-            if adapter == "c_make":
+            if adapter == "c-make":
                 suites_toml = ", ".join(f'"test/{t}"' for t in test_files)
                 lines.extend([
                     "[build]",
@@ -644,13 +634,13 @@ def init_project(
                     f"suites = [{suites_toml}]",
                     "",
                 ])
-            elif adapter == "nodejs":
+            elif adapter == "node-npm":
                 lines.extend([
                     "[node]",
                     'pkg_manager = "npm"',
                     "",
                 ])
-            elif adapter == "python":
+            elif adapter == "python-stdlib":
                 lines.extend([
                     "[python]",
                     "# test_cmd = \"pytest -q\"",
@@ -667,7 +657,7 @@ def init_project(
     next = [
         f"Vérifier/compléter la section 'Objectif & Périmètre Fonctionnel' dans {proj_dir / 'AGENTS.md'}",
     ]
-    if adapter == "c_make" and not makefile_generated:
+    if adapter == "c-make" and not makefile_generated:
         next.append(
             f"Aligner 'steps' du toml sur les cibles du Makefile existant de {name} "
             f"(la cible générée {target_name} n'y existe pas forcément, ex. shell puis test)"
@@ -729,9 +719,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--adapter",
         "--stack",
         dest="adapter",
-        choices=["c_make", "js_pure", "nodejs", "python"],
-        default="c_make",
-        help="Passerelle de stack du projet",
+        choices=["c-make", "python-stdlib", "js-node", "node-npm",
+                 "c_make", "js_pure", "nodejs", "python"],
+        default="c-make",
+        help="Passerelle de stack (format <lang>-<driver> ; les noms legacy sont acceptés)",
     )
     parser.add_argument(
         "--vcs",
@@ -742,13 +733,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--workspace", default="", help="Répertoire racine contenant les projets")
     parser.add_argument("--project", default="", help="Nom du projet à créer ou adopter")
-    parser.add_argument("--kind", choices=["exe", "shared", "static"], default="exe", help="Type de cible (c_make)")
-    parser.add_argument("--with-header", dest="with_header", action="store_true", default=False, help="Crée un header initial (c_make)")
+    parser.add_argument("--kind", choices=["exe", "shared", "static"], default="exe", help="Type de cible (c-make)")
+    parser.add_argument("--with-header", dest="with_header", action="store_true", default=False, help="Crée un header initial (c-make)")
     parser.add_argument("--no-header", dest="with_header", action="store_false", help="Ne crée pas de header initial")
     parser.add_argument("--dep", dest="deps", action="append", default=[], help="Prérequis de cible (répétable)")
     parser.add_argument("--goal", default="", help="Objectif fonctionnel à inscrire dans AGENTS.md")
-    parser.add_argument("--mode", choices=["debug", "nodebug"], default="debug", help="Mode de build initial (c_make)")
-    parser.add_argument("--bits", type=int, choices=[32, 64], default=64, help="Architecture cible 32 ou 64 (c_make)")
+    parser.add_argument("--mode", choices=["debug", "nodebug"], default="debug", help="Mode de build initial (c-make)")
+    parser.add_argument("--bits", type=int, choices=[32, 64], default=64, help="Architecture cible 32 ou 64 (c-make)")
     parser.add_argument("--max-retries", type=int, default=2, help="Nombre max de retries agents")
     parser.add_argument("--no-toml", dest="no_toml", action="store_true", default=False, help="Ne génère pas projets/<nom>.toml")
     parser.add_argument("--write-toml", dest="no_toml", action="store_false", help="Génère projets/<nom>.toml")

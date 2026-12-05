@@ -19,7 +19,7 @@ from .base import StackAdapter
 class JSPureAdapter(StackAdapter):
     ## @var adapter_name
     #  @brief Nom de la passerelle JavaScript pur.
-    adapter_name: str = "js_pure"
+    adapter_name: str = "js-node"
 
     ## @brief Résout le répertoire du projet.
     #  @param project_cfg Configuration du projet.
@@ -119,7 +119,7 @@ class JSPureAdapter(StackAdapter):
             logs.append(f"$ node {test_rel}\n{out}")
             passed = proc.returncode == 0
             results.append({
-                "suite": "js_pure",
+                "suite": "js-node",
                 "case": test_rel,
                 "status": "pass" if passed else "fail",
                 "msg": "ok" if passed else (out.strip() or f"exit code {proc.returncode}"),

@@ -31,6 +31,9 @@ tmp/
 *.a
 *.exe
 
+# VCS internals (yemaya itself is shipped on GitHub; the internal SVN is local-only)
+.svn/
+
 # OS / editor
 .DS_Store
 Thumbs.db

@@ -1,6 +1,6 @@
 name = "calc"
 path = "calc"
-adapter = "python"
+adapter = "python-stdlib"
 vcs = "none"
 
 [python]

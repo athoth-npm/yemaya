@@ -1,6 +1,7 @@
 ## @file config.py
 #  @brief Chargement et résolution des configurations globale et projet pour Yemaya.
-#  @details Isole l'espace de configuration Yemaya (par défaut ~/.yemaya ou YEMAYA_HOME)
+#  @details Isole l'espace de configuration Yemaya (par défaut <home>/.yemaya —
+#           $HOME/.yemaya sous Linux, %USERPROFILE%\.yemaya sous Windows — ou YEMAYA_HOME)
 #           tout en restant compatible avec les fichiers TOML existants.
 #  @author Romain Légault
 #  @version 0.1.0
@@ -12,6 +13,8 @@ import os
 from pathlib import Path
 import tomllib
 from typing import Any
+
+from .adapters import normalize_adapter
 
 
 ## @brief Retourne le répertoire racine de configuration et d'état de Yemaya.
@@ -86,7 +89,7 @@ def load_project(project_name: str) -> dict[str, Any]:
     node_raw = raw.get("node", {}) if isinstance(raw.get("node"), dict) else {}
     python_raw = raw.get("python", {}) if isinstance(raw.get("python"), dict) else {}
 
-    adapter_name = str(raw.get("adapter") or raw.get("stack") or "c_make")
+    adapter_name = normalize_adapter(raw.get("adapter") or raw.get("stack"))
 
     return {
         "name": str(raw.get("name") or project_name),

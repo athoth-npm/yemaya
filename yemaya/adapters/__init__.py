@@ -13,18 +13,40 @@ from .nodejs import NodeJSAdapter
 from .python_proj import PythonProjectAdapter
 
 ADAPTERS: dict[str, type[StackAdapter]] = {
-    "c_make": CMakeAdapter,
-    "js_pure": JSPureAdapter,
-    "nodejs": NodeJSAdapter,
-    "python": PythonProjectAdapter,
+    "c-make": CMakeAdapter,
+    "js-node": JSPureAdapter,
+    "node-npm": NodeJSAdapter,
+    "python-stdlib": PythonProjectAdapter,
 }
+
+## @var ADAPTER_ALIASES
+#  @brief Noms historiques (avant l'harmonisation <lang>-<driver>) -> noms courants.
+#  Les toml existants continuent de fonctionner sans migration.
+ADAPTER_ALIASES: dict[str, str] = {
+    "c_make": "c-make",
+    "js_pure": "js-node",
+    "nodejs": "node-npm",
+    "python": "python-stdlib",
+}
+
+
+## @brief Normalise un identifiant de passerelle (legacy inclus) vers le nom courant.
+#  @param key Identifiant brut (toml, CLI, …).
+#  @return Nom courant de passerelle (format <lang>-<driver>).
+def normalize_adapter(key: object) -> str:
+    name = str(key or "c-make").strip().lower()
+    if name in ADAPTER_ALIASES:
+        return ADAPTER_ALIASES[name]
+    # Variante underscore des noms courants (ex. "js_node") -> tiret.
+    dashed = name.replace("_", "-")
+    return ADAPTER_ALIASES.get(dashed, dashed)
 
 
 ## @brief Instancie la passerelle correspondant à la configuration du projet.
 #  @param project_cfg Configuration du projet.
 #  @return Instance de StackAdapter.
 def get_adapter(project_cfg: dict) -> StackAdapter:
-    adapter_key = project_cfg.get("adapter") or project_cfg.get("stack") or "c_make"
+    adapter_key = normalize_adapter(project_cfg.get("adapter") or project_cfg.get("stack"))
     adapter_cls = ADAPTERS.get(adapter_key)
     if adapter_cls is None:
         raise ValueError(f"Passerelle inconnue : {adapter_key}")
@@ -38,5 +60,7 @@ __all__ = [
     "NodeJSAdapter",
     "PythonProjectAdapter",
     "ADAPTERS",
+    "ADAPTER_ALIASES",
+    "normalize_adapter",
     "get_adapter",
 ]

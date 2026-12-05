@@ -80,11 +80,11 @@ def _sibling_refs(proj_dir: Path, workspace: Path) -> list[str]:
     return sorted(r for r in refs if (workspace / r).is_dir())
 
 
-## @brief Copie un projet (et Make/ + Common/ + frères référencés) dans un scratch isolé.
-#  @details Le scratch reproduit la structure du workspace : le maître (Make/Makefile)
-#           attend Make/setup pour exporter la variable MAKE (contract TARGET_DEPS), et
-#           la règle %.h: du maître copie les headers externes
-#           (ex. Common/src/numeric.h -> Common/include/numeric.h).
+## @brief Copie un projet (et le maître Make/ + Common/ + frères référencés) dans un scratch isolé.
+#  @details Le scratch reproduit la structure du workspace : le maître (Make/Makefile,
+#           copié depuis le template du package) attend Make/setup pour exporter la
+#           variable MAKE_CMD (contrat TARGET_DEPS), et la règle %.h: du maître copie
+#           les headers externes (ex. Common/src/numeric.h -> Common/include/numeric.h).
 #  @param global_cfg Configuration globale.
 #  @param project_cfg Configuration du projet.
 #  @return Instance ScratchEnv prête à l'emploi.
@@ -102,15 +102,15 @@ def new(global_cfg: dict[str, Any], project_cfg: dict[str, Any]) -> ScratchEnv:
         if src.is_dir() and name != rel_proj:
             shutil.copytree(src, root / name, ignore=_ignore, dirs_exist_ok=True)
 
-    # Make/ : le maître + setup + include/declare.h (source). Sans Make/setup le build
-    # est inopérant. Le workspace le porte normalement ; à défaut, le template embarqué
-    # dans le package est la SOURCE DE VÉRITÉ (les exemples hermétiques ne le copient pas).
-    _copy("Make")
-    if not (root / "Make" / "Makefile").is_file():
-        template_root = Path(__file__).parent / "templates" / "Make"
-        if (template_root / "Makefile").is_file():
-            shutil.copytree(template_root, root / "Make", dirs_exist_ok=True)
-    # Common/ : headers globaux versionnés (ex. src/numeric.h) consommés par la règle %.h: du maître.
+    # Make/ : le maitre vit dans le package (yemaya/templates/Make) — source de verite
+    # unique. Le workspace n'en porte plus (heritage de l'ancienne fabrique, abandonne) :
+    # le scratch copie TOUJOURS le maitre du template. Sans Make/setup le build est
+    # inoperant, d'ou cette copie systematique.
+    template_root = Path(__file__).parent / "templates" / "Make"
+    if (template_root / "Makefile").is_file():
+        shutil.copytree(template_root, root / "Make", dirs_exist_ok=True)
+    # Common/ : headers globaux partagés (ex. src/numeric.h) consommés par la règle
+    # %.h: du maître — no-op si le workspace ne porte pas de Common/.
     _copy("Common")
     # Frères référencés (../<X> dans les Makefiles) : libs/headers de projets voisins.
     if src_proj.is_dir():

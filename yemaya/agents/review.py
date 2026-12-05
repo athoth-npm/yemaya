@@ -13,6 +13,8 @@ import json
 import re
 from typing import Any
 
+from ..adapters import normalize_adapter
+
 
 ## @brief Extrait un tableau JSON de constats depuis la réponse brute du LLM.
 #  @param raw_text Texte retourné par le modèle.
@@ -185,7 +187,7 @@ def review(
 
     user_payload = {
         "project": project_cfg.get("name", ""),
-        "adapter": project_cfg.get("adapter", project_cfg.get("stack", "c_make")),
+        "adapter": normalize_adapter(project_cfg.get("adapter") or project_cfg.get("stack")),
         "goal": goal_obj,
         "already_handled_facts": sorted(seen_facts),
         "failures": fail_list,

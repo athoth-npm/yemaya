@@ -13,7 +13,7 @@ via le contrat `Make/` + `TARGET_DEPS` de Yemaya.
 ```
 c-calc/
   .yemaya/config.toml        # workspace = "." , build_on = "local" (pas de [llm])
-  .yemaya/projets/calc.toml  # config du projet (adapter c_make, steps, test_binaries)
+  .yemaya/projets/calc.toml  # config du projet (adapter c-make, steps, test_binaries)
   calc/
     Makefile                 # cible calc.so -> $(MAKE_CMD) calc.so "SRC=..." "MANIFEST=..."
     src/calc_ops.h           # API publique (utilise __PUBLIC__)
