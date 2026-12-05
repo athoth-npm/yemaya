@@ -1,4 +1,4 @@
-## @file node_npm.py
+## @file js_npm.py
 #  @brief Passerelle pour les projets Node.js pilotés par package.json et gestionnaire de paquets.
 #  @details Exécute les commandes de build et de test configurées (npm / pnpm / yarn),
 #           et collecte les sources JS/TS, package.json et AGENTS.md.

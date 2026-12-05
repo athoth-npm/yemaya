@@ -10,7 +10,7 @@ from .base import StackAdapter
 from .c_make import CMakeAdapter
 from .c_master import CMasterAdapter
 from .js_node import JSNodeAdapter
-from .node_npm import JSNpmAdapter
+from .js_npm import JSNpmAdapter
 from .python_stdlib import PythonStdlibAdapter
 
 ADAPTERS: dict[str, type[StackAdapter]] = {
