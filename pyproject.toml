@@ -8,14 +8,12 @@ version = "0.1.0"
 description = "Pipeline multi-agents agnostique d'orchestration, revue, correction et test"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["yemaya-make>=0.1.0"]
 
 [project.scripts]
 yemaya = "yemaya.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["yemaya*"]
+include = ["yemaya", "yemaya.*"]
 
-[tool.setuptools.package-data]
-yemaya = ["templates/Make/*", "templates/Make/include/*"]

@@ -123,9 +123,9 @@ YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></
   ProjA/                          # a project = a VCS working copy (its own SVN repo)
   ProjB/</code></pre>
   <h3>Where the <code>Make/</code> master comes from</h3>
-  <p>One master, <strong>one source of truth</strong>: <code>yemaya/templates/Make/</code> inside the package. A workspace no longer carries a <code>Make/</code> copy (a legacy of the old "fabrique", now dropped): the scratch always copies the master from the package template, on every build.</p>
+  <p>One master, <strong>one source of truth</strong>: the <code>yemaya-make</code> package (a pip dependency installed with yemaya). A workspace no longer carries a <code>Make/</code> copy (a legacy of the old "fabrique", now dropped): the scratch always copies the master from the <code>yemaya-make</code> package, on every build.</p>
   <div class="vflow">
-  <div class="vstep"><b>yemaya/templates/Make/</b> — in the wheel <small>the packaged source of truth (ships with pip install)</small></div>
+  <div class="vstep"><b>yemaya-make package</b> — the pip dependency <small>the packaged source of truth (installed with yemaya)</small></div>
   <div class="varrow">↓ <span>on every build, the scratch copies the master from the template</span></div>
   <div class="vstep"><b>scratch/Make/</b> <small>throwaway build copy — every build runs here (source Make/setup + make target)</small></div>
 </div>
@@ -157,7 +157,7 @@ pip install "git+https://github.com/&lt;you&gt;/yemaya.git"</code></pre>
   <pre><code>git clone https://github.com/&lt;you&gt;/yemaya.git
 cd yemaya
 pip install -e .</code></pre>
-  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master lives in <strong>one place: <code>yemaya/templates/Make/</code> inside the package</strong> (the single source of truth) — <code>pip install</code> alone is enough for C/C++. Every build recovers it from the template into its scratch (that is how the examples run); there is nothing to install in a workspace. Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
+  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master lives in <strong>one place: the <code>yemaya-make</code> package</strong> (the single source of truth) — installed automatically as a pip dependency of yemaya, so <code>pip install yemaya</code> alone is enough for C/C++. Every build recovers it from the package into its scratch (that is how the examples run); there is nothing to install in a workspace. Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
   <h3>System dependencies (per stack)</h3>
   <table>
     <tr><th>Stack</th><th>Runtime needed</th></tr>
@@ -216,7 +216,7 @@ max_retries    = 2</code></pre>
 
 <section id="contract">
   <h2>The build contract (<code>Make/</code> + <code>TARGET_DEPS</code> + <code>MAKE_CMD</code>)</h2>
-  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX); <code>Make/setup.bat</code> remains for legacy native-Windows sessions, but yemaya's build path only ever uses <code>setup</code> under a POSIX shell. The master's <strong>single source of truth is <code>yemaya/templates/Make/</code> in the package</strong>: the scratch copies it on every build (a workspace no longer carries a <code>Make/</code>). Full reference: the <a href="../yemaya/templates/Make/README.md">master's README</a>.</p>
+  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX); <code>Make/setup.bat</code> remains for legacy native-Windows sessions, but yemaya's build path only ever uses <code>setup</code> under a POSIX shell. The master's <strong>single source of truth is the <code>yemaya-make</code> package</strong>: the scratch copies it on every build (a workspace no longer carries a <code>Make/</code>). Full reference: the <a href="../yemaya-make/yemaya_make/Make/README.md">master's README</a>.</p>
   <h3>How <code>MAKE_CMD</code> works</h3>
   <div class="vflow">
   <div class="vstep"><b>1 · Make/setup &lt;mode&gt;</b> <small>sourced in a FRESH shell per build step</small></div>
@@ -360,7 +360,7 @@ YEMAYA_HOME=.yemaya yemaya run --project c-calc --max-it 3 --dry-run --auto-appr
   adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester
   vcs/               # svn, git, none (+ base)
-  templates/Make/    # the C/C++ build master — packaged source of truth
+  (the C/C++ build master lives in the yemaya-make package — a pip dependency)
 examples/
   c-calc/ py-calc/ js-calc/ node-calc/   # self-contained, runnable examples
 doc/                 # this documentation (en + fr)</code></pre>

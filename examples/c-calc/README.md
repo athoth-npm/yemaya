@@ -21,7 +21,7 @@ c-calc/
 ```
 
 > No `Make/` here: the build master is the **package's source of truth**
-> (`yemaya/templates/Make/` in the wheel). Yemaya recovers it at build time
+> (`yemaya-make` package, a pip dependency). Yemaya recovers it at build time
 > (scratch) — nothing to duplicate. The shared Yemaya home is `../.yemaya/`
 > (one home per workspace — see `examples/README.md`).
 

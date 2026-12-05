@@ -17,6 +17,8 @@ import shutil
 import subprocess
 from typing import Any
 
+import yemaya_make
+
 from .base import StackAdapter
 
 
@@ -195,10 +197,10 @@ class CMasterAdapter(StackAdapter):
     #  @return Dictionnaire d'état {"ready": bool, "make_dir": str, "env": dict}.
     def prepare_env(self, project_cfg: dict, workdir: Path) -> dict:
         env = self._build_env(project_cfg)
-        # Le maitre Make/ vit dans le package (templates/Make) : source de verite
-        # unique. Le workspace n'en porte plus ; le scratch le copie du template
-        # (voir scratch.new). Le build est operant des lors que le template existe.
-        make_dir = Path(__file__).parent.parent / "templates" / "Make"
+        # Le maitre Make/ vit dans le paquet yemaya-make (dependance pip de yemaya) : source de verite
+        # unique. Le workspace n'en porte plus ; le scratch le copie du paquet
+        # (voir scratch.new). Le build est operant des lors que le paquet est installe.
+        make_dir = Path(yemaya_make.make_root())
         return {
             "ready": (make_dir / "Makefile").is_file(),
             "make_dir": str(make_dir),

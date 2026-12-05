@@ -57,8 +57,8 @@ The `run` command (the multi-agent LLM loop) needs a `[llm]` section in
 Two C/C++ adapters, two stories:
 
 - **`c-master`** (`c-calc`) — the Yemaya **build master** (`Make/`: Makefile +
-  `setup`), whose **source of truth is the package**: `yemaya/templates/Make/`
-  (shipped in the wheel). The project Makefile delegates to `$(MAKE_CMD)` with
+  `setup`), whose **source of truth is the `yemaya-make` package** (a pip
+  dependency installed with yemaya). The project Makefile delegates to `$(MAKE_CMD)` with
   `TARGET_DEPS`; yemaya recovers the master at build time (scratch). Nothing to
   copy into the examples.
 - **`c-make`** (`c-plain`) — the **generic** C/C++ project: its own `Makefile`,

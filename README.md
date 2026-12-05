@@ -59,10 +59,12 @@ pip install "git+https://github.com/<you>/yemaya.git"
 ```bash
 git clone https://github.com/<you>/yemaya.git
 cd yemaya
-pip install -e .
+pip install -e ./yemaya-make -e .
 ```
 
 You then have a `yemaya` command on your `PATH`.
+
+> The C/C++ build master is a separate package, **`yemaya-make`** (the `yemaya-make/` sub-directory). It is a declared dependency of yemaya: `pip install yemaya` from PyPI picks it up automatically; from a local checkout, install it from `./yemaya-make` as shown above.
 
 > **No pip?** You can also run it in place:
 > `PYTHONPATH=/path/to/yemaya python3 -m yemaya <command> --project <name>`
@@ -154,10 +156,11 @@ max_retries = 2
 
 ## The build contract (`Make/` + `TARGET_DEPS` + `MAKE_CMD`)
 
-The C/C++ adapter drives a **frozen master Makefile** that ships **inside the
-package** (`yemaya/templates/Make/`) — the single source of truth. Your workspace
-never carries a `Make/` copy: at build time the scratch copies the master from
-the package template, and every build step runs in its own fresh POSIX shell:
+The C/C++ adapter drives a **frozen master Makefile** that ships in the
+**`yemaya-make` package** — a pip dependency installed automatically with
+yemaya. Your workspace never carries a `Make/` copy: at build time the scratch
+copies the master from the `yemaya-make` package, and every build step runs in
+its own fresh POSIX shell:
 
 ```
 source Make/setup <mode> && make <target>
@@ -186,7 +189,7 @@ by yemaya's build path.) The contract:
 > **Breaking change (2026):** the legacy `IDIR` / `LDIR` variables and the
 > implicit `Common` build are gone from the master. `TARGET_DEPS` (plain
 > prerequisites) is the only dependency contract. Full reference: the master's
-> own [README](yemaya/templates/Make/README.md).
+> own [README](yemaya-make/yemaya_make/Make/README.md).
 
 Because the variable is a **session** export, each build step runs in its own shell
 (`source Make/setup <mode> && … && make <target>`). The name is **`MAKE_CMD`** (not
@@ -285,7 +288,7 @@ yemaya/
   patch.py           # patch application
   llm.py             # lightweight OpenAI/Ollama-compatible HTTP client (urllib)
   init_proj.py       # interactive onboarding wizard
-  templates/Make/    # the C/C++ build master (single source of truth, see its README)
+  (the C/C++ build master lives in the sibling package yemaya-make/ — a pip dependency)
   adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester (LLM agents)
   vcs/               # svn, git (+ base)

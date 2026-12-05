@@ -149,7 +149,7 @@ def _validate_workspace(path_str: str, adapter: str = "c-master") -> tuple[bool,
     if not p.is_dir():
         return False, f"'{p}' existe mais n'est pas un répertoire."
     # Le maitre Make/ n'est plus attendu dans le workspace : il vit dans le package
-    # (templates/Make) et le scratch le copie a chaque build.
+    # (le paquet yemaya-make) et le scratch le copie a chaque build.
     return True, ""
 
 
@@ -443,8 +443,8 @@ def init_project(
     makefile_generated = False
 
     # Le maitre Make/ n'est PLUS installe dans le workspace : il vit dans le package
-    # (yemaya/templates/Make, source de verite unique) et le scratch le copie du
-    # template a chaque build (voir scratch.new). Le workspace ne porte que les projets.
+    # (le paquet yemaya-make, source de verite unique) et le scratch le copie du
+    # paquet a chaque build (voir scratch.new). Le workspace ne porte que les projets.
     if adapter == "c-master":
         for sub in ("src", "test", "test/src", "doc", "bin", "tmp", "debug/bin", "debug/tmp"):
             d = proj_dir / sub

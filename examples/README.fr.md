@@ -58,8 +58,8 @@ La commande `run` (boucle multi-agents avec LLM) exige une section `[llm]` dans
 Deux adaptateurs C/C++, deux histoires :
 
 - **`c-master`** (`c-calc`) — le **maitre de build** Yemaya (`Make/` : Makefile
-  + `setup`), dont la **source de verite est le package** : `yemaya/templates/Make/`
-  (embarque dans le wheel). Le Makefile projet delegue a `$(MAKE_CMD)` avec
+  + `setup`), dont la **source de verite est le paquet `yemaya-make`** (dependance pip
+  installee avec yemaya). Le Makefile projet delegue a `$(MAKE_CMD)` avec
   `TARGET_DEPS` ; yemaya recupere le maitre au moment du build (scratch). Rien a
   copier dans les exemples.
 - **`c-make`** (`c-plain`) — le projet C/C++ **generique** : son propre

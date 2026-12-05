@@ -13,6 +13,8 @@ import shutil
 import tempfile
 from typing import Any
 
+import yemaya_make
+
 
 ## @class ScratchEnv
 #  @brief Représente un espace isolé temporaire copié depuis le workspace.
@@ -102,13 +104,13 @@ def new(global_cfg: dict[str, Any], project_cfg: dict[str, Any]) -> ScratchEnv:
         if src.is_dir() and name != rel_proj:
             shutil.copytree(src, root / name, ignore=_ignore, dirs_exist_ok=True)
 
-    # Make/ : le maitre vit dans le package (yemaya/templates/Make) — source de verite
-    # unique. Le workspace n'en porte plus (heritage de l'ancienne fabrique, abandonne) :
-    # le scratch copie TOUJOURS le maitre du template. Sans Make/setup le build est
-    # inoperant, d'ou cette copie systematique.
-    template_root = Path(__file__).parent / "templates" / "Make"
-    if (template_root / "Makefile").is_file():
-        shutil.copytree(template_root, root / "Make", dirs_exist_ok=True)
+    # Make/ : le maitre vit dans le paquet yemaya-make (dependance pip de yemaya) —
+    # source de verite unique. Le workspace n'en porte plus (heritage de l'ancienne
+    # fabrique, abandonne) : le scratch copie TOUJOURS le maitre du paquet. Sans
+    # Make/setup le build est inoperant, d'ou cette copie systematique.
+    make_root = Path(yemaya_make.make_root())
+    if (make_root / "Makefile").is_file():
+        shutil.copytree(make_root, root / "Make", dirs_exist_ok=True)
     # Common/ : headers globaux partagés (ex. src/numeric.h) consommés par la règle
     # %.h: du maître — no-op si le workspace ne porte pas de Common/.
     _copy("Common")

@@ -21,7 +21,7 @@ c-calc/
 ```
 
 > Pas de `Make/` ici : le maitre de build est la **source de verite du package**
-> (`yemaya/templates/Make/` dans le wheel). Yemaya le recupere au moment du build
+> (paquet `yemaya-make`, dependance pip). Yemaya le recupere au moment du build
 > (scratch) — aucun double a maintenir. La home Yemaya partagee est `../.yemaya/`
 > (une home par workspace — voir `examples/README.md`).
 

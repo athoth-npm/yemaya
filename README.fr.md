@@ -61,10 +61,12 @@ pip install "git+https://github.com/<vous>/yemaya.git"
 ```bash
 git clone https://github.com/<vous>/yemaya.git
 cd yemaya
-pip install -e .
+pip install -e ./yemaya-make -e .
 ```
 
 Vous obtenez alors une commande `yemaya` sur votre `PATH`.
+
+> Le maitre de build C/C++ est un paquet separé, **`yemaya-make`** (le sous-répertoire `yemaya-make/`). C'est une dépendance déclarée de yemaya : `pip install yemaya` depuis PyPI le récupère automatiquement ; depuis un checkout local, installez-le depuis `./yemaya-make` comme ci-dessus.
 
 > **Sans pip ?** Vous pouvez aussi l'exécuter sur place :
 > `PYTHONPATH=/chemin/vers/yemaya python3 -m yemaya <commande> --project <nom>`
@@ -157,11 +159,11 @@ max_retries = 2
 
 ## Le contrat de build (`Make/` + `TARGET_DEPS` + `MAKE_CMD`)
 
-La passerelle C/C++ pilote un **Makefile maître gelé** qui vit **dans le package**
-(`yemaya/templates/Make/`) — la source de vérité unique. Un workspace ne porte
-**plus** de copie `Make/` : à chaque build, le scratch copie le maître depuis le
-template du package, et chaque étape de build tourne dans son propre shell POSIX
-frais :
+La passerelle C/C++ pilote un **Makefile maître gelé** qui vit dans le
+**paquet `yemaya-make`** — une dépendance pip installée automatiquement avec
+yemaya. Un workspace ne porte **plus** de copie `Make/` : à chaque build, le
+scratch copie le maître depuis le paquet `yemaya-make`, et chaque étape de
+build tourne dans son propre shell POSIX frais :
 
 ```
 source Make/setup <mode> && make <cible>
