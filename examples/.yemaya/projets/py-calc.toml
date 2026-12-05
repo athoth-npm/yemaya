@@ -1,5 +1,5 @@
-name = "calc"
-path = "calc"
+name = "py-calc"
+path = "py-calc/calc"
 adapter = "python-stdlib"
 vcs = "none"
 

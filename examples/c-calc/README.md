@@ -1,46 +1,48 @@
-# c-calc — exemple C/C++ (librairie partagee)
+# c-calc — C/C++ example (shared library)
 
-Une petite lib C (`libcalc`) avec un test d'integration qui lie contre elle, construite
-via le contrat `Make/` + `TARGET_DEPS` de Yemaya.
+A small C library (`libcalc`) with an integration test that links against it,
+built through Yemaya's `Make/` + `TARGET_DEPS` contract.
 
-## Ce que ca demontre
-- Le maitre `Make/` + `setup` (le contrat de build).
-- La delegation `$(MAKE_CMD)` avec `TARGET_DEPS` (les prereqs -> `-I` / `-L` / `-l`).
-- Une lib partagee (`calc.so`) + un binaire de test qui y lie.
-- La sortie de test JSONL parsee par Yemaya.
+## What it demonstrates
+- The `Make/` master + `setup` (the build contract).
+- `$(MAKE_CMD)` delegation with `TARGET_DEPS` (prereqs → `-I` / `-L` / `-l`).
+- A shared library (`calc.so`) + a test binary that links against it.
+- JSONL test output parsed by Yemaya.
 
 ## Structure
 ```
 c-calc/
-  .yemaya/config.toml        # workspace = "." , build_on = "local" (pas de [llm])
-  .yemaya/projets/calc.toml  # config du projet (adapter c-make, steps, test_binaries)
   calc/
-    Makefile                 # cible calc.so -> $(MAKE_CMD) calc.so "SRC=..." "MANIFEST=..."
-    src/calc_ops.h           # API publique (utilise __PUBLIC__)
+    Makefile                 # calc.so target -> $(MAKE_CMD) calc.so "SRC=..." "MANIFEST=..."
+    src/calc_ops.h           # public API (uses __PUBLIC__)
     src/calc_ops.c           # implementation (add/sub/mul/div)
-    test/Makefile            # cible test -> prereqs ../debug/bin/calc.so + ../include/calc_ops.h
-    test/src/test_calc.c     # 5 cas, JSONL, lie contre libcalc.so
+    test/Makefile            # test target -> prereqs ../debug/bin/calc.so + ../include/calc_ops.h
+    test/src/test_calc.c     # 5 cases, JSONL, links against libcalc.so
 ```
 
-> Pas de `Make/` ici : le maitre de build est la **source de verite du package**
-> (`yemaya/templates/Make/` dans le wheel). Yemaya le recupere au moment du build
-> (scratch) quand le workspace n'en porte pas — aucun double a maintenir.
+> No `Make/` here: the build master is the **package's source of truth**
+> (`yemaya/templates/Make/` in the wheel). Yemaya recovers it at build time
+> (scratch) — nothing to duplicate. The shared Yemaya home is `../.yemaya/`
+> (one home per workspace — see `examples/README.md`).
 
-## Lancer
+## Run
 ```sh
-cd examples/c-calc
-YEMAYA_HOME=.yemaya yemaya check --project calc
-YEMAYA_HOME=.yemaya yemaya build-test --project calc
+cd examples
+YEMAYA_HOME=.yemaya yemaya check --project c-calc
+YEMAYA_HOME=.yemaya yemaya build-test --project c-calc
 ```
 
-## Sortie attendue (build-test)
+## Expected output (build-test)
 ```
-[yemaya] build [1/2] (calc) $ make calc.so
-[yemaya] build [1/2] (calc) rc=0
-[yemaya] build [2/2] (calc/test) $ make test
-[yemaya] build [2/2] (calc/test) rc=0
-[yemaya] test [1/1] test_calc (bindir=calc/test/debug/bin)
+[yemaya] build [1/2] (c-calc/calc) $ make calc.so
+[yemaya] build [1/2] (c-calc/calc) rc=0
+[yemaya] build [2/2] (c-calc/calc/test) $ make test
+[yemaya] build [2/2] (c-calc/calc/test) rc=0
+[yemaya] test [1/1] test_calc (bindir=c-calc/calc/test/debug/bin)
 [yemaya] test [1/1] test_calc rc=0
-RESULTAT : VERT
+RESULT : GREEN
 ```
-5 cas : `add`, `sub`, `mul`, `div`, `div_zero`.
+5 cases: `add`, `sub`, `mul`, `div`, `div_zero`.
+
+> The result line is localized: `RESULTAT : VERT/ROUGE` on a French OS,
+> `RESULT : GREEN/RED` otherwise (`YEMAYA_LANG=fr|en` to force).

@@ -67,7 +67,7 @@
 
 <section id="examples">
   <h2>Examples (start here)</h2>
-  <p>The <a href="../examples/">examples/</a> directory ships four self-contained, runnable projects — one per stack. Every feature in this doc is demonstrated by running one of them. Each is <strong>hermetic</strong> (its own <code>.yemaya/</code> config, no secrets), so the only prerequisite is the stack's runtime.</p>
+  <p>The <a href="../examples/">examples/</a> directory ships four self-contained, runnable projects — one per stack. Every feature in this doc is demonstrated by running one of them. They share a single <strong>hermetic</strong> Yemaya home (<code>.yemaya/</code> right under <code>examples/</code>, no secrets), so the only prerequisite is the stack's runtime.</p>
   <table>
     <tr><th>Example</th><th>Stack</th><th>Adapter</th><th>Runtime</th><th>Tests</th></tr>
     <tr><td><a href="../examples/c-calc/">c-calc</a></td><td>C (shared lib)</td><td><code>c-make</code></td><td><code>make</code> + <code>gcc</code> (MSYS2/Linux)</td><td>5 (JSONL)</td></tr>
@@ -76,12 +76,12 @@
     <tr><td><a href="../examples/node-calc/">node-calc</a></td><td>Node.js</td><td><code>js-npm</code></td><td><code>node</code> ≥ 18</td><td>5 (node:test)</td></tr>
   </table>
   <h3>Run the C/C++ example, end to end</h3>
-  <pre><code>cd examples/c-calc
-YEMAYA_HOME=.yemaya yemaya check --project calc       # validate env + adapter
-YEMAYA_HOME=.yemaya yemaya build-test --project calc  # build + tests</code></pre>
+  <pre><code>cd examples
+YEMAYA_HOME=.yemaya yemaya check --project c-calc       # validate env + adapter
+YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></pre>
   <p>Expected tail: <span class="ok">RESULTAT : VERT</span> (5 cases: <code>add</code>, <code>sub</code>, <code>mul</code>, <code>div</code>, <code>div_zero</code>).</p>
   <h3>See the LLM loop on c-calc</h3>
-  <p>Plant a bug (make <code>calc_add</code> return <code>a - b</code>), then <code>yemaya run --project calc --max-it 3 --dry-run --auto-approve</code> (needs <code>[llm]</code> in <code>.yemaya/config.toml</code>). The review reports <code>REV-001 src/calc_ops.c:4 — calc_add uses subtraction instead of addition</code>, the patch fixes it, the re-test goes VERT, and the run stops (convergence). The workspace is untouched (<code>--dry-run</code>).</p>
+  <p>Plant a bug (make <code>calc_add</code> return <code>a - b</code>), then <code>yemaya run --project c-calc --max-it 3 --dry-run --auto-approve</code> (needs <code>[llm]</code> in <code>.yemaya/config.toml</code>). The review reports <code>REV-001 src/calc_ops.c:4 — calc_add uses subtraction instead of addition</code>, the patch fixes it, the re-test goes VERT, and the run stops (convergence). The workspace is untouched (<code>--dry-run</code>).</p>
 </section>
 
 <section id="overview">
@@ -172,7 +172,7 @@ pip install -e .</code></pre>
 
 <section id="config">
   <h2>Configuration</h2>
-  <p>Two TOML files under the <strong>Yemaya home</strong>. Default: <code>$HOME/.yemaya</code> (Linux/macOS) or <code>%USERPROFILE%\.yemaya</code> (Windows), override with <code>YEMAYA_HOME</code>. The examples set <code>YEMAYA_HOME=.yemaya</code> so each is self-contained.</p>
+  <p>Two TOML files under the <strong>Yemaya home</strong>. Default: <code>$HOME/.yemaya</code> (Linux/macOS) or <code>%USERPROFILE%\.yemaya</code> (Windows), override with <code>YEMAYA_HOME</code>. The examples set <code>YEMAYA_HOME=.yemaya</code> (the shared home under <code>examples/</code>).</p>
   <h3>Global — <code>config.toml</code></h3>
   <pre><code>workspace = "/home/user/share/Projects/work"
 build_on  = "local"        # "local" | "linux" (legacy SSH+tar)
@@ -271,10 +271,10 @@ objective, the protected files, and the constraints there.</div>
     <tr><td><code>build-test --project X</code></td><td><strong>no</strong></td><td>Build in a fresh scratch + run the suites. Prints log + JSON + <code>RESULTAT : VERT/ROUGE</code>. Exit 0/1.</td></tr>
     <tr><td><code>run --project X</code></td><td><strong>yes</strong></td><td>The full goal-oriented cycle (baseline → review → fix → gate → re-test → commit).</td></tr>
   </table>
-  <pre><code>cd examples/c-calc
-YEMAYA_HOME=.yemaya yemaya check --project calc
-YEMAYA_HOME=.yemaya yemaya build-test --project calc
-YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approve</code></pre>
+  <pre><code>cd examples
+YEMAYA_HOME=.yemaya yemaya check --project c-calc
+YEMAYA_HOME=.yemaya yemaya build-test --project c-calc
+YEMAYA_HOME=.yemaya yemaya run --project c-calc --max-it 3 --dry-run --auto-approve</code></pre>
   <p><code>run</code> options: <code>--max-it</code>, <code>--goal-type {zero_critical_bugs, feature_verified}</code>, <code>--feature</code>, <code>--severity</code> (repeatable), <code>--file</code> (repeatable), <code>--dry-run</code>/<code>--no-dry-run</code>, <code>--auto-approve</code>, <code>--non-interactive</code>.</p>
 </section>
 
@@ -349,7 +349,8 @@ YEMAYA_HOME=.yemaya yemaya run --project calc --max-it 3 --dry-run --auto-approv
   config.py          # global + project TOML (YEMAYA_HOME aware)
   builders.py        # build/test bridge to adapters
   scratch.py         # isolated scratch (project + Make/ master + referenced siblings)
-  rapport.py         # result + warning parsing, VERT/ROUGE
+  rapport.py         # result + warning parsing (VERT/ROUGE or GREEN/RED)
+  i18n.py            # UI language detection (fr if French OS, else en; YEMAYA_LANG)
   gates.py           # patch gates
   patch.py           # patch application
   llm.py             # OpenAI/Ollama-compatible HTTP client (urllib)

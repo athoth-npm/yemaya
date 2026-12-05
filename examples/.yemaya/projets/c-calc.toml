@@ -1,5 +1,5 @@
-name = "calc"
-path = "calc"
+name = "c-calc"
+path = "c-calc/calc"
 adapter = "c-make"
 vcs = "none"
 shared = true
@@ -7,9 +7,9 @@ shared = true
 [build]
 mode = "debug"
 bits = 64
-steps = [["calc", "calc.so"], ["calc/test", "test"]]
+steps = [["c-calc/calc", "calc.so"], ["c-calc/calc/test", "test"]]
 test_binaries = ["test_calc"]
-test_bindir = "calc/test/debug/bin"
+test_bindir = "c-calc/calc/test/debug/bin"
 
 [test]
 suites = ["test/src/test_calc.c"]

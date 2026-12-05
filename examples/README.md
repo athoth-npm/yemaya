@@ -1,46 +1,63 @@
 # Yemaya — Examples
 
-Quatre exemples autonomes et executables — un par stack prise en charge. Chaque
-exemple est **hermetique** : il embarque sa propre config `.yemaya/` (workspace +
-projet, **aucun secret**), il suffit du runtime de la stack pour l'executer.
+Four runnable examples — one per supported stack. They share a **single**
+hermetic Yemaya home: `.yemaya/` right under `examples/` (config + one project
+toml per example, **no secrets**). The only prerequisite is the stack's runtime.
 
-| Exemple | Stack | Adaptateur | Runtime requis | Tests |
-|---------|-------|-----------|----------------|-------|
-| [`c-calc`](c-calc/) | C (lib. partagee) | `c-make` | `make` + `gcc` (MSYS2/MinGW ou Linux) | 5 (JSONL) |
+| Example | Stack | Adapter | Runtime needed | Tests |
+|---------|-------|---------|----------------|-------|
+| [`c-calc`](c-calc/) | C (shared lib) | `c-make` | `make` + `gcc` (MSYS2/MinGW or Linux) | 5 (JSONL) |
 | [`py-calc`](py-calc/) | Python | `python-stdlib` | `python` (>= 3.10) | 5 (unittest) |
-| [`js-calc`](js-calc/) | JavaScript (pur) | `js-node` | `node` (>= 18) | 5 (node:assert) |
+| [`js-calc`](js-calc/) | JavaScript (pure) | `js-node` | `node` (>= 18) | 5 (node:assert) |
 | [`node-calc`](node-calc/) | Node.js | `js-npm` | `node` (>= 18) | 5 (node:test) |
 
-## Comment lancer un exemple
+## The shared home
 
-Chaque exemple est autonome. `cd` dedans et pointe `YEMAYA_HOME` vers son `.yemaya/` :
+`examples/` is itself a **workspace**; the single `.yemaya/` home sits right
+under it — same rule as any real workspace: one home, several projects.
 
-```sh
-cd examples/c-calc
-YEMAYA_HOME=.yemaya yemaya check --project calc       # valide l'env + l'adaptateur
-YEMAYA_HOME=.yemaya yemaya build-test --project calc  # build + tests (attendu : VERT)
+```
+examples/
+  .yemaya/
+    config.toml              # workspace = "." (the examples dir), build_on = "local"
+    projets/c-calc.toml      # path = "c-calc/calc"
+    projets/py-calc.toml     # path = "py-calc/calc"
+    projets/js-calc.toml     # path = "js-calc/calc"
+    projets/node-calc.toml   # path = "node-calc/calc"
+  c-calc/  py-calc/  js-calc/  node-calc/
 ```
 
-Sous Windows natif (cmd / PowerShell), defini la variable d'abord :
+## Running an example
+
+From the `examples/` directory, point `YEMAYA_HOME` at the shared home:
+
+```sh
+cd examples
+YEMAYA_HOME=.yemaya yemaya check --project c-calc       # validate env + adapter
+YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests (expected: VERT/GREEN)
+```
+
+On native Windows (cmd / PowerShell), set the variable first:
 
 ```powershell
 $env:YEMAYA_HOME = ".yemaya"
-yemaya build-test --project calc
+yemaya build-test --project c-calc
 ```
 
-La commande `run` (boucle multi-agents avec LLM) exige une section `[llm]` dans
-`.yemaya/config.toml` — absente ici par defaut (voir le README principal).
+The `run` command (the multi-agent LLM loop) needs a `[llm]` section in
+`.yemaya/config.toml` — intentionally absent here (see the main README).
 
-## Note C/C++
+> The result line is localized: `RESULTAT : VERT/ROUGE` on a French OS,
+> `RESULT : GREEN/RED` otherwise (`YEMAYA_LANG=fr|en` to force).
 
-L'exemple `c-calc` utilise le maitre de build `Make/` (Makefile + `setup`), dont la
-**source de verite est le package** : `yemaya/templates/Make/` (embarque dans le
-wheel). Les exemples ne le copient pas : yemaya le recupere au moment du build
-(scratch) quand le workspace n'en porte pas. `yemaya init` l'installe egalement
-dans un nouveau workspace (voir README principal, section "Le contrat `Make/`").
+## Note on C/C++
 
-## Aucun secret
+The `c-calc` example uses the `Make/` build master (Makefile + `setup`), whose
+**source of truth is the package**: `yemaya/templates/Make/` (shipped in the
+wheel). The examples do not copy it: yemaya recovers it at build time (scratch).
 
-Aucun exemple ne contient de cle API, d'IP interne ou de nom de projet local. La
-section `[llm]` est volontairement absente : `check` rapportera le LLM comme
-" A VERIFIER " tant que tu n'ajoutes pas ta propre config `[llm]`.
+## No secrets
+
+No example contains an API key, an internal IP, or a local project name. The
+`[llm]` section is intentionally absent: `check` will report the LLM as to-be-
+verified until you add your own `[llm]` config.

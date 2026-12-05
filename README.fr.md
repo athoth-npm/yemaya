@@ -211,7 +211,7 @@ récursion de sous-répertoires).
 |---|---|---|
 | `init` | non | Onboarding interactif d'un **nouveau** projet : écrit `<home>/.yemaya/projets/<nom>.toml` et une section technique dans le `AGENTS.md` du projet (passerelle + VCS, avec valeurs par défaut). |
 | `check --project X` | probe seule | Valide l'environnement : workspace, dossier projet, `AGENTS.md`, passerelle, VCS, LLM (modèle servi), SSH. Diagnostic — pas de build. |
-| `build-test --project X` | **non** | Build dans un scratch frais + exécution des suites. Affiche le log, un JSON `{results, summary, failures}` et `RESULTAT : VERT/ROUGE`. Code de sortie `0`/`1`. |
+| `build-test --project X` | **non** | Build dans un scratch frais + exécution des suites. Affiche le log, un JSON `{results, summary, failures}` et la ligne de resultat (localisee : `RESULTAT : VERT/ROUGE` sur OS francais, `RESULT : GREEN/RED` sinon ; forcer avec `YEMAYA_LANG=fr|en`). Code de sortie `0`/`1`. |
 | `run --project X` | **oui** | Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test). |
 
 ### Exemples
@@ -282,7 +282,8 @@ yemaya/
   config.py          # chargement TOML global + projet (sensible à YEMAYA_HOME)
   builders.py        # pont build/test vers les passerelles de stack
   scratch.py         # scratch isolé (copie le maître Make/ embarqué + frères référencés)
-  rapport.py         # parsing des résultats de tests + warnings, VERT/ROUGE
+  rapport.py         # parsing des résultats de tests + warnings (VERT/ROUGE ou GREEN/RED)
+  i18n.py            # detection de la langue d'affichage (fr si OS francais, sinon en ; YEMAYA_LANG)
   gates.py           # gates de patch (humain/auto)
   patch.py           # application de patch
   llm.py             # client HTTP léger compatible OpenAI/Ollama (urllib)

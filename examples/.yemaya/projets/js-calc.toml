@@ -1,5 +1,5 @@
-name = "calc"
-path = "calc"
+name = "js-calc"
+path = "js-calc/calc"
 adapter = "js-node"
 vcs = "none"
 

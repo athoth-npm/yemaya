@@ -8,15 +8,15 @@ from __future__ import annotations
 
 from .base import StackAdapter
 from .c_make import CMakeAdapter
-from .js_pure import JSPureAdapter
-from .nodejs import NodeJSAdapter
-from .python_proj import PythonProjectAdapter
+from .js_node import JSNodeAdapter
+from .node_npm import JSNpmAdapter
+from .python_stdlib import PythonStdlibAdapter
 
 ADAPTERS: dict[str, type[StackAdapter]] = {
     "c-make": CMakeAdapter,
-    "js-node": JSPureAdapter,
-    "js-npm": NodeJSAdapter,
-    "python-stdlib": PythonProjectAdapter,
+    "js-node": JSNodeAdapter,
+    "js-npm": JSNpmAdapter,
+    "python-stdlib": PythonStdlibAdapter,
 }
 
 ## @var ADAPTER_ALIASES
@@ -57,9 +57,9 @@ def get_adapter(project_cfg: dict) -> StackAdapter:
 __all__ = [
     "StackAdapter",
     "CMakeAdapter",
-    "JSPureAdapter",
-    "NodeJSAdapter",
-    "PythonProjectAdapter",
+    "JSNodeAdapter",
+    "JSNpmAdapter",
+    "PythonStdlibAdapter",
     "ADAPTERS",
     "ADAPTER_ALIASES",
     "normalize_adapter",

@@ -206,7 +206,7 @@ Run `yemaya --help` for the full option list.
 |---|---|---|
 | `init` | no | Interactive onboarding of a **new** project: writes `~/.yemaya/projets/<name>.toml` and a technical section in the project's `AGENTS.md` (adapter + VCS, with sensible defaults). |
 | `check --project X` | probe only | Validate the environment: workspace, project dir, `AGENTS.md`, adapter, VCS, LLM (served model), SSH. Diagnostic — no build. |
-| `build-test --project X` | **no** | Build in a fresh scratch + run the test suites. Prints the log, a JSON `{results, summary, failures}` and `RESULTAT : VERT/ROUGE`. Exit code `0`/`1`. |
+| `build-test --project X` | **no** | Build in a fresh scratch + run the test suites. Prints the log, a JSON `{results, summary, failures}` and the result line (localized: `RESULTAT : VERT/ROUGE` on a French OS, `RESULT : GREEN/RED` otherwise; force with `YEMAYA_LANG=fr|en`). Exit code `0`/`1`. |
 | `run --project X` | **yes** | The full goal-oriented cycle (baseline → review → fix → gate → re-test). |
 
 ### Examples
@@ -277,7 +277,8 @@ yemaya/
   config.py          # global + project TOML loading (YEMAYA_HOME aware)
   builders.py        # build/test bridge to the stack adapters
   scratch.py         # isolated scratch (copies the bundled Make/ master + referenced siblings)
-  rapport.py         # test-result + warning parsing, VERT/ROUGE
+  rapport.py         # test-result + warning parsing (VERT/ROUGE or GREEN/RED)
+  i18n.py            # UI language detection (fr if French OS, else en; YEMAYA_LANG override)
   gates.py           # patch gates (human/auto)
   patch.py           # patch application
   llm.py             # lightweight OpenAI/Ollama-compatible HTTP client (urllib)

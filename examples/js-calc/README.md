@@ -1,30 +1,30 @@
-# js-calc — exemple JavaScript pur
+# js-calc — pure JavaScript example
 
-Des modules JS avec un test utilisant `node:assert` (pas de framework, pas de
-`package.json` obligatoire).
+JS modules with a test using `node:assert` (no framework, no mandatory
+`package.json`).
 
-## Ce que ca demontre
-- L'adaptateur `js-node` (build = `node --check` sur chaque fichier, tests = `node <file>`).
-- La collecte JSONL de la sortie du test.
+## What it demonstrates
+- The `js-node` adapter (build = `node --check` per file, tests = `node <file>`).
+- JSONL collection of the test output.
 
 ## Structure
 ```
 js-calc/
-  .yemaya/config.toml        # workspace = "." , build_on = "local"
-  .yemaya/projets/calc.toml  # adapter js-node, suites = ["test/calc.test.js"]
   calc/
     calc.js                  # add/sub/mul/div (module.exports)
-    test/calc.test.js        # 5 cas node:assert, JSONL
+    test/calc.test.js        # 5 node:assert cases, JSONL
 ```
 
-## Lancer
+The shared Yemaya home is `../.yemaya/` (one home per workspace — see `examples/README.md`).
+
+## Run
 ```sh
-cd examples/js-calc
-YEMAYA_HOME=.yemaya yemaya check --project calc
-YEMAYA_HOME=.yemaya yemaya build-test --project calc
+cd examples
+YEMAYA_HOME=.yemaya yemaya check --project js-calc
+YEMAYA_HOME=.yemaya yemaya build-test --project js-calc
 ```
 
-## Sortie attendue (build-test)
+## Expected output (build-test)
 ```
 {"suite":"calc","case":"add","status":"pass",...}
 {"suite":"calc","case":"sub","status":"pass",...}
@@ -32,5 +32,5 @@ YEMAYA_HOME=.yemaya yemaya build-test --project calc
 {"suite":"calc","case":"div","status":"pass",...}
 {"suite":"calc","case":"div_zero","status":"pass",...}
 {"suite":"__run__","status":"pass","total":5,"passed":5,"failed":0}
-RESULTAT : VERT
+RESULT : GREEN
 ```

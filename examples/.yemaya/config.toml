@@ -1,0 +1,2 @@
+workspace = "."   # le repertoire examples/ est le workspace (relatif au CWD de lancement)
+build_on  = "local"

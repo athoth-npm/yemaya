@@ -20,6 +20,7 @@ import tarfile
 from . import builders
 from . import config as Cfg
 from . import gates
+from . import i18n
 from . import init_proj
 from . import patch as patch_mod
 from . import rapport
@@ -235,7 +236,7 @@ def cmd_build_test(global_cfg: dict, project_cfg: dict) -> int:
             indent=2,
         )
     )
-    print("RESULTAT :", "VERT" if green else "ROUGE")
+    print(f"{i18n.t('resultat')} :", i18n.t("green") if green else i18n.t("red"))
     return 0 if green else 1
 
 

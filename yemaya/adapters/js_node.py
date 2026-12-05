@@ -1,4 +1,4 @@
-## @file js_pure.py
+## @file js_node.py
 #  @brief Passerelle pour les projets JavaScript pur (sans dépendance obligatoire à Make/ ou package.json).
 #  @details Vérifie la syntaxe via `node --check`, exécute les scripts de test configurés
 #           et collecte les fichiers JavaScript (.js, .mjs, .cjs) ainsi que AGENTS.md.
@@ -14,9 +14,9 @@ import subprocess
 from .base import StackAdapter
 
 
-## @class JSPureAdapter
+## @class JSNodeAdapter
 #  @brief Adaptateur de build et de test pour scripts et modules JavaScript pur.
-class JSPureAdapter(StackAdapter):
+class JSNodeAdapter(StackAdapter):
     ## @var adapter_name
     #  @brief Nom de la passerelle JavaScript pur.
     adapter_name: str = "js-node"
