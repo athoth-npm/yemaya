@@ -36,8 +36,8 @@ Depuis le repertoire `examples/`, pointe `YEMAYA_HOME` vers la home partagee :
 
 ```sh
 cd examples
-YEMAYA_HOME=.yemaya yemaya check --project c-calc       # valide l'env + l'adaptateur
-YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests (attendu : VERT)
+YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<chemin-vers-Make> yemaya check --project c-calc
+YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<chemin-vers-Make> yemaya build-test --project c-calc
 ```
 
 Sous Windows natif (cmd / PowerShell), defini la variable d'abord :
@@ -57,11 +57,11 @@ La commande `run` (boucle multi-agents avec LLM) exige une section `[llm]` dans
 
 Deux adaptateurs C/C++, deux histoires :
 
-- **`c-master`** (`c-calc`) — le **maitre de build** Yemaya (`Make/` : Makefile
-  + `setup`), dont la **source de verite est le paquet `yemaya-make`** (dependance pip
-  installee avec yemaya). Le Makefile projet delegue a `$(MAKE_CMD)` avec
-  `TARGET_DEPS` ; yemaya recupere le maitre au moment du build (scratch). Rien a
-  copier dans les exemples.
+- **`c-master`** (`c-calc`) — le **maitre de build** (`Make/` : Makefile +
+  `setup`), un **repo standalone** que tu clones ou tu veux. yemaya le reference
+  (ne l'embarque jamais) via `YEMAYA_MAKE_HOME` (ou `MAKE_CMD` si `Make/setup` est
+  deja sourcé) ; le Makefile projet delegue a `$(MAKE_CMD)` avec `TARGET_DEPS`, et le
+  scratch copie le maitre au moment du build. Rien a copier dans les exemples.
 - **`c-make`** (`c-plain`) — le projet C/C++ **generique** : son propre
   `Makefile`, `gcc` + `make` seulement. Chaque etape lance un `make <cible>`
   simple dans son repertoire.

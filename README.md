@@ -59,12 +59,15 @@ pip install "git+https://github.com/<you>/yemaya.git"
 ```bash
 git clone https://github.com/<you>/yemaya.git
 cd yemaya
-pip install -e ./yemaya-make -e .
+pip install -e .
 ```
 
 You then have a `yemaya` command on your `PATH`.
 
-> The C/C++ build master is a separate package, **`yemaya-make`** (the `yemaya-make/` sub-directory). It is a declared dependency of yemaya: `pip install yemaya` from PyPI picks it up automatically; from a local checkout, install it from `./yemaya-make` as shown above.
+> The C/C++ build master is a **standalone repo** (`Make/`), not part of the
+yemaya package: it compiles C/C++ with or without yemaya. Clone it where you
+want, then point yemaya at it with the `YEMAYA_MAKE_HOME` environment variable
+(see the build contract below).
 
 > **No pip?** You can also run it in place:
 > `PYTHONPATH=/path/to/yemaya python3 -m yemaya <command> --project <name>`
@@ -156,11 +159,11 @@ max_retries = 2
 
 ## The build contract (`Make/` + `TARGET_DEPS` + `MAKE_CMD`)
 
-The C/C++ adapter drives a **frozen master Makefile** that ships in the
-**`yemaya-make` package** — a pip dependency installed automatically with
-yemaya. Your workspace never carries a `Make/` copy: at build time the scratch
-copies the master from the `yemaya-make` package, and every build step runs in
-its own fresh POSIX shell:
+The C/C++ adapter drives a **frozen master Makefile** that lives **where you
+put it**: the standalone `Make/` repo. yemaya **references** it, never embeds
+it: `c-master` locates it via `YEMAYA_MAKE_HOME` (or `MAKE_CMD` if you already
+sourced `Make/setup`), and the scratch copies it into every build; each build
+step then runs in its own fresh POSIX shell:
 
 ```
 source Make/setup <mode> && make <target>
@@ -189,7 +192,7 @@ by yemaya's build path.) The contract:
 > **Breaking change (2026):** the legacy `IDIR` / `LDIR` variables and the
 > implicit `Common` build are gone from the master. `TARGET_DEPS` (plain
 > prerequisites) is the only dependency contract. Full reference: the master's
-> own [README](yemaya-make/yemaya_make/Make/README.md).
+> own README (the Make repo: `README.md` / `README.fr.md`).
 
 Because the variable is a **session** export, each build step runs in its own shell
 (`source Make/setup <mode> && … && make <target>`). The name is **`MAKE_CMD`** (not
@@ -288,7 +291,7 @@ yemaya/
   patch.py           # patch application
   llm.py             # lightweight OpenAI/Ollama-compatible HTTP client (urllib)
   init_proj.py       # interactive onboarding wizard
-  (the C/C++ build master lives in the sibling package yemaya-make/ — a pip dependency)
+  (the C/C++ build master is the standalone Make/ repo — referenced via YEMAYA_MAKE_HOME)
   adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester (LLM agents)
   vcs/               # svn, git (+ base)

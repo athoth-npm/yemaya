@@ -17,7 +17,7 @@ import shutil
 import subprocess
 from typing import Any
 
-import yemaya_make
+from ..make_home import find_make_home, make_home_hint
 
 from .base import StackAdapter
 
@@ -183,7 +183,7 @@ class CMasterAdapter(StackAdapter):
         if (root / "Make" / "setup").is_file():
             parts.append(f"source Make/setup {shlex.quote(str(mode))}")
         else:
-            self._trace("Make/setup introuvable : variables de session non exportées (build inopérant attendu)")
+            self._trace("Make/setup introuvable : " + make_home_hint())
         # Robustesse : les libs du projet sont dans <proj>/bin même si setup ne couvre
         # que les répertoires du premier niveau.
         parts.append(f"export LD_LIBRARY_PATH=${{LD_LIBRARY_PATH:-}}:{shlex.quote(lib_posix)}")
@@ -197,13 +197,13 @@ class CMasterAdapter(StackAdapter):
     #  @return Dictionnaire d'état {"ready": bool, "make_dir": str, "env": dict}.
     def prepare_env(self, project_cfg: dict, workdir: Path) -> dict:
         env = self._build_env(project_cfg)
-        # Le maitre Make/ vit dans le paquet yemaya-make (dependance pip de yemaya) : source de verite
-        # unique. Le workspace n'en porte plus ; le scratch le copie du paquet
-        # (voir scratch.new). Le build est operant des lors que le paquet est installe.
-        make_dir = Path(yemaya_make.make_root())
+        # Le maitre Make/ est un outil standalone (repo git Make) que l'utilisateur place ou
+        # il veut — yemaya le reference (YEMAYA_MAKE_HOME, puis MAKE_CMD ; voir make_home) ;
+        # le scratch le copie a chaque build (voir scratch.new).
+        make_dir = find_make_home()
         return {
-            "ready": (make_dir / "Makefile").is_file(),
-            "make_dir": str(make_dir),
+            "ready": make_dir is not None,
+            "make_dir": str(make_dir) if make_dir else "",
             "env": env,
         }
 

@@ -35,8 +35,8 @@ From the `examples/` directory, point `YEMAYA_HOME` at the shared home:
 
 ```sh
 cd examples
-YEMAYA_HOME=.yemaya yemaya check --project c-calc       # validate env + adapter
-YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests (expected: VERT/GREEN)
+YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<path-to-Make> yemaya check --project c-calc
+YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<path-to-Make> yemaya build-test --project c-calc
 ```
 
 On native Windows (cmd / PowerShell), set the variable first:
@@ -56,11 +56,11 @@ The `run` command (the multi-agent LLM loop) needs a `[llm]` section in
 
 Two C/C++ adapters, two stories:
 
-- **`c-master`** (`c-calc`) — the Yemaya **build master** (`Make/`: Makefile +
-  `setup`), whose **source of truth is the `yemaya-make` package** (a pip
-  dependency installed with yemaya). The project Makefile delegates to `$(MAKE_CMD)` with
-  `TARGET_DEPS`; yemaya recovers the master at build time (scratch). Nothing to
-  copy into the examples.
+- **`c-master`** (`c-calc`) — the **build master** (`Make/`: Makefile +
+  `setup`), a **standalone repo** you clone where you want. yemaya references it
+  (never embeds it) via `YEMAYA_MAKE_HOME` (or `MAKE_CMD` if `Make/setup` is already
+  sourced); the project Makefile delegates to `$(MAKE_CMD)` with `TARGET_DEPS`, and
+  the scratch copies the master at build time. Nothing to copy into the examples.
 - **`c-make`** (`c-plain`) — the **generic** C/C++ project: its own `Makefile`,
   `gcc` + `make` only. Each build step runs plain `make <target>` in its dir.
 

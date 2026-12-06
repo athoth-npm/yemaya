@@ -61,12 +61,15 @@ pip install "git+https://github.com/<vous>/yemaya.git"
 ```bash
 git clone https://github.com/<vous>/yemaya.git
 cd yemaya
-pip install -e ./yemaya-make -e .
+pip install -e .
 ```
 
 Vous obtenez alors une commande `yemaya` sur votre `PATH`.
 
-> Le maitre de build C/C++ est un paquet separé, **`yemaya-make`** (le sous-répertoire `yemaya-make/`). C'est une dépendance déclarée de yemaya : `pip install yemaya` depuis PyPI le récupère automatiquement ; depuis un checkout local, installez-le depuis `./yemaya-make` comme ci-dessus.
+> Le maitre de build C/C++ est un **repo standalone** (`Make/`), pas une
+partie du package yemaya : il compile du C/C++ avec ou sans yemaya. Clone-le
+où tu veux, puis pointe yemaya dessus avec la variable d'environnement
+`YEMAYA_MAKE_HOME` (voir le contrat de build ci-dessous).
 
 > **Sans pip ?** Vous pouvez aussi l'exécuter sur place :
 > `PYTHONPATH=/chemin/vers/yemaya python3 -m yemaya <commande> --project <nom>`
@@ -159,11 +162,11 @@ max_retries = 2
 
 ## Le contrat de build (`Make/` + `TARGET_DEPS` + `MAKE_CMD`)
 
-La passerelle C/C++ pilote un **Makefile maître gelé** qui vit dans le
-**paquet `yemaya-make`** — une dépendance pip installée automatiquement avec
-yemaya. Un workspace ne porte **plus** de copie `Make/` : à chaque build, le
-scratch copie le maître depuis le paquet `yemaya-make`, et chaque étape de
-build tourne dans son propre shell POSIX frais :
+La passerelle C/C++ pilote un **Makefile maître gelé** qui vit **où tu le
+poses** : le repo standalone `Make/`. yemaya le **référence**, ne l'embarque
+jamais : `c-master` le localise via `YEMAYA_MAKE_HOME` (ou `MAKE_CMD` si tu as
+déjà sourcé `Make/setup`), et le scratch le copie dans chaque build ; chaque
+étape de build tourne alors dans son propre shell POSIX frais :
 
 ```
 source Make/setup <mode> && make <cible>
@@ -192,7 +195,7 @@ source Make/setup <mode> && make <cible>
 > **Changement cassant (2026) :** les variables legacy `IDIR` / `LDIR` et le build
 > implicite `Common` sont **supprimés** du maître. `TARGET_DEPS` (prérequis plain)
 est le seul contrat de dépendances. Référence complète : le
-> [README du maître](yemaya/templates/Make/README.md).
+> son README (le repo Make : `README.md` / `README.fr.md`).
 
 La variable étant un export de **session**, chaque étape de build tourne dans son
 propre shell (`source Make/setup <mode> && … && make <cible>`). Le nom est
@@ -292,7 +295,7 @@ yemaya/
   patch.py           # application de patch
   llm.py             # client HTTP léger compatible OpenAI/Ollama (urllib)
   init_proj.py       # wizard d'onboarding interactif
-  templates/Make/    # le maître C/C++ de build (source de vérité, voir son README)
+  (le maître Make/ de build est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME)
   adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés)
   agents/            # review, coder, tester (agents LLM)
   vcs/               # svn, git (+ base)

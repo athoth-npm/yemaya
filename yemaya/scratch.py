@@ -13,7 +13,7 @@ import shutil
 import tempfile
 from typing import Any
 
-import yemaya_make
+from .make_home import find_make_home
 
 
 ## @class ScratchEnv
@@ -104,12 +104,12 @@ def new(global_cfg: dict[str, Any], project_cfg: dict[str, Any]) -> ScratchEnv:
         if src.is_dir() and name != rel_proj:
             shutil.copytree(src, root / name, ignore=_ignore, dirs_exist_ok=True)
 
-    # Make/ : le maitre vit dans le paquet yemaya-make (dependance pip de yemaya) —
-    # source de verite unique. Le workspace n'en porte plus (heritage de l'ancienne
-    # fabrique, abandonne) : le scratch copie TOUJOURS le maitre du paquet. Sans
+    # Make/ : le maitre est un outil STANDALONE (repo git Make) que l'utilisateur
+    # place ou il veut — yemaya le REFERENCE (YEMAYA_MAKE_HOME, puis MAKE_CMD ;
+    # voir make_home). Le scratch copie TOUJOURS le maitre a chaque build. Sans
     # Make/setup le build est inoperant, d'ou cette copie systematique.
-    make_root = Path(yemaya_make.make_root())
-    if (make_root / "Makefile").is_file():
+    make_root = find_make_home()
+    if make_root is not None:
         shutil.copytree(make_root, root / "Make", dirs_exist_ok=True)
     # Common/ : headers globaux partagés (ex. src/numeric.h) consommés par la règle
     # %.h: du maître — no-op si le workspace ne porte pas de Common/.

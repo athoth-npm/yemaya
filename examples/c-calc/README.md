@@ -21,15 +21,16 @@ c-calc/
 ```
 
 > No `Make/` here: the build master is the **package's source of truth**
-> (`yemaya-make` package, a pip dependency). Yemaya recovers it at build time
-> (scratch) — nothing to duplicate. The shared Yemaya home is `../.yemaya/`
+> (a **standalone repo**, referenced via `YEMAYA_MAKE_HOME`). Yemaya copies it
+> into its scratch at build time — nothing to duplicate. The shared Yemaya home is
+> `../.yemaya/`
 > (one home per workspace — see `examples/README.md`).
 
 ## Run
 ```sh
 cd examples
-YEMAYA_HOME=.yemaya yemaya check --project c-calc
-YEMAYA_HOME=.yemaya yemaya build-test --project c-calc
+YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<path-to-Make> yemaya check --project c-calc
+YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<path-to-Make> yemaya build-test --project c-calc
 ```
 
 ## Expected output (build-test)
