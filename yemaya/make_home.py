@@ -3,10 +3,12 @@
 #  @details Make/ est un outil standalone que l'utilisateur place où il veut (repo
 #           git Make, compilable sans yemaya). yemaya le RÉFÉRENCE à l'exécution,
 #           dans cet ordre :
-#             1. YEMAYA_MAKE_HOME — chemin explicite vers le dossier Make/ ;
-#             2. MAKE_CMD — si Make/setup est déjà sourcé (le chemin
+#             1. YEMAYA_MAKE_HOME — override de session (chemin explicite) ;
+#             2. [make] home de la config yemaya (config.toml, posé une fois par
+#                install.sh / install.bat du repo Make) ;
+#             3. MAKE_CMD — si Make/setup est déjà sourcé (le chemin
 #                <Make>/Makefile figure dans la variable de session) ;
-#             3. sinon None (check affiche « A VERIFIER », build inopérant).
+#             4. sinon None (check affiche « A VERIFIER », build inopérant).
 #  @author Romain Légault
 #  @version 0.1.0
 #  @copyright (c) Copyright Romain Légault. Tous droits réservés.
@@ -31,10 +33,17 @@ def _coerce(s: str) -> Path:
 
 
 ## @brief Cherche le dossier Make/ du maitre de build C/C++.
-#  @details Ordre de résolution : YEMAYA_MAKE_HOME, puis MAKE_CMD (setup déjà sourcé).
+#  @details Ordre : YEMAYA_MAKE_HOME, [make] home (config), puis MAKE_CMD (setup déjà sourcé).
 #  @return Path vers le dossier Make/ (contient Makefile), ou None si absent.
 def find_make_home() -> Path | None:
     home = os.environ.get("YEMAYA_MAKE_HOME", "").strip()
+    if not home:
+        # Config yemaya : [make] home (posé une fois, ex. par install.sh du repo Make).
+        try:
+            from . import config as Cfg
+            home = str(Cfg.load_global().get("make_home", "")).strip()
+        except Exception:
+            home = ""
     if home:
         p = _coerce(home).expanduser()
         if (p / "Makefile").is_file():
@@ -52,9 +61,9 @@ def find_make_home() -> Path | None:
 #  @return Chaîne d'aide (variable à définir, origine du repo Make).
 def make_home_hint() -> str:
     return (
-        "maitre de build C/C++ (Make/) introuvable : defini la variable "
-        "d'environnement YEMAYA_MAKE_HOME vers ton dossier Make/ (repo git Make), "
-        "ou source Make/setup avant d'invoquer yemaya."
+        "maitre de build C/C++ (Make/) introuvable : clone le repo Make ou (re)lance "
+        "son install.sh / install.bat (pose [make] home dans config.toml), ou defini "
+        "la variable d'environnement YEMAYA_MAKE_HOME vers ton dossier Make/."
     )
 
 

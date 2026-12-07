@@ -198,7 +198,7 @@ class CMasterAdapter(StackAdapter):
     def prepare_env(self, project_cfg: dict, workdir: Path) -> dict:
         env = self._build_env(project_cfg)
         # Le maitre Make/ est un outil standalone (repo git Make) que l'utilisateur place ou
-        # il veut — yemaya le reference (YEMAYA_MAKE_HOME, puis MAKE_CMD ; voir make_home) ;
+        # il veut — yemaya le reference (YEMAYA_MAKE_HOME, [make] home config, puis MAKE_CMD ; voir make_home) ;
         # le scratch le copie a chaque build (voir scratch.new).
         make_dir = find_make_home()
         return {

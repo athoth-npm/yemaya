@@ -39,6 +39,9 @@ YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<path-to-Make> yemaya check --project c-cal
 YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<path-to-Make> yemaya build-test --project c-calc
 ```
 
+> Tip: after the Make repo one-time installer (`install.sh` / `install.bat`),
+> `YEMAYA_MAKE_HOME` is no longer needed — `[make] home` in config does the job.
+
 On native Windows (cmd / PowerShell), set the variable first:
 
 ```powershell
@@ -58,8 +61,9 @@ Two C/C++ adapters, two stories:
 
 - **`c-master`** (`c-calc`) — the **build master** (`Make/`: Makefile +
   `setup`), a **standalone repo** you clone where you want. yemaya references it
-  (never embeds it) via `YEMAYA_MAKE_HOME` (or `MAKE_CMD` if `Make/setup` is already
-  sourced); the project Makefile delegates to `$(MAKE_CMD)` with `TARGET_DEPS`, and
+  (never embeds it) — resolution order: `YEMAYA_MAKE_HOME`, then `[make] home` in
+  config (set once by the Make repo install scripts), then `MAKE_CMD`; the project
+  Makefile delegates to `$(MAKE_CMD)` with `TARGET_DEPS`, and
   the scratch copies the master at build time. Nothing to copy into the examples.
 - **`c-make`** (`c-plain`) — the **generic** C/C++ project: its own `Makefile`,
   `gcc` + `make` only. Each build step runs plain `make <target>` in its dir.

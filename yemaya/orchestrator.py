@@ -174,6 +174,9 @@ def cmd_check(global_cfg: dict, project_cfg: dict) -> int:
     adapter = get_adapter(project_cfg)
     env_info = adapter.prepare_env(project_cfg, ws)
     print("passerelle:", adapter.adapter_name, "—", "OK" if env_info.get("ready") else "A VERIFIER")
+    make_dir = str(env_info.get("make_dir") or "")
+    if make_dir:
+        print("maitre    :", make_dir, "OK")
 
     vcs_adapter = vcs.get_vcs(project_cfg)
     print("vcs       :", vcs_adapter.vcs_name)

@@ -66,8 +66,8 @@ You then have a `yemaya` command on your `PATH`.
 
 > The C/C++ build master is a **standalone repo** (`Make/`), not part of the
 yemaya package: it compiles C/C++ with or without yemaya. Clone it where you
-want, then point yemaya at it with the `YEMAYA_MAKE_HOME` environment variable
-(see the build contract below).
+want, then run its one-time installer (`install.sh` / `install.bat`) to
+point yemaya at it (see the build contract below).
 
 > **No pip?** You can also run it in place:
 > `PYTHONPATH=/path/to/yemaya python3 -m yemaya <command> --project <name>`
@@ -121,6 +121,10 @@ scratch = "/tmp/yemaya_scratch"
 
 [scratch]
 root = ""                   # empty = system temp dir (LOCAL disk by default)
+
+[make]
+home = ""                   # empty = resolve from YEMAYA_MAKE_HOME / MAKE_CMD
+                           # (set once by the Make repo install.sh / install.bat)
 ```
 
 > **Windows note.** The home directory is `%USERPROFILE%\.yemaya` there. Set
@@ -161,9 +165,11 @@ max_retries = 2
 
 The C/C++ adapter drives a **frozen master Makefile** that lives **where you
 put it**: the standalone `Make/` repo. yemaya **references** it, never embeds
-it: `c-master` locates it via `YEMAYA_MAKE_HOME` (or `MAKE_CMD` if you already
-sourced `Make/setup`), and the scratch copies it into every build; each build
-step then runs in its own fresh POSIX shell:
+it: `c-master` locates it in this order — `YEMAYA_MAKE_HOME` environment
+variable, then `[make] home` in the global config (written once by the Make
+repo install.sh / install.bat), then `MAKE_CMD` (if you already sourced
+`Make/setup`) — and the scratch copies it into every build; each build step
+then runs in its own fresh POSIX shell:
 
 ```
 source Make/setup <mode> && make <target>

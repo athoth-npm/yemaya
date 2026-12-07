@@ -21,7 +21,7 @@ c-calc/
 ```
 
 > Pas de `Make/` ici : le maitre de build est la **source de verite du package**
-> (un **repo standalone**, referencé via `YEMAYA_MAKE_HOME`). Yemaya le copie
+> (un **repo standalone**, referencé via `YEMAYA_MAKE_HOME` / `[make] home` config). Yemaya le copie
 > dans son scratch au moment du build — aucun double a maintenir. La home Yemaya
 > partagee est `../.yemaya/`
 > (une home par workspace — voir `examples/README.md`).
@@ -32,6 +32,10 @@ cd examples
 YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<chemin-vers-Make> yemaya check --project c-calc
 YEMAYA_HOME=.yemaya YEMAYA_MAKE_HOME=<chemin-vers-Make> yemaya build-test --project c-calc
 ```
+
+> Astuce : après l'installateur en une fois du repo Make (`install.sh` /
+> `install.bat`), `YEMAYA_MAKE_HOME` n'est plus nécessaire — `[make] home`
+> dans la config fait le travail.
 
 ## Sortie attendue (build-test)
 ```

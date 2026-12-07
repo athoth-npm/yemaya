@@ -123,9 +123,9 @@ YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></
   ProjA/                          # a project = a VCS working copy (its own SVN repo)
   ProjB/</code></pre>
   <h3>Where the <code>Make/</code> master comes from</h3>
-  <p>One master, <strong>one source of truth</strong>: the standalone <code>Make/</code> repo, where the user puts it (a build tool that works with or without yemaya). yemaya <strong>references</strong> it, never embeds it: the scratch copies the master into every build (located via <code>YEMAYA_MAKE_HOME</code>, or <code>MAKE_CMD</code> if <code>Make/setup</code> is already sourced).</p>
+  <p>One master, <strong>one source of truth</strong>: the standalone <code>Make/</code> repo, where the user puts it (a build tool that works with or without yemaya). yemaya <strong>references</strong> it, never embeds it: the scratch copies the master into every build (located in this order: <code>YEMAYA_MAKE_HOME</code>, then <code>[make] home</code> in the global config written once by the Make repo install scripts, then <code>MAKE_CMD</code> if <code>Make/setup</code> is already sourced).</p>
   <div class="vflow">
-  <div class="vstep"><b>your Make/ repo</b> — standalone, where you put it <small>referenced via YEMAYA_MAKE_HOME (or MAKE_CMD)</small></div>
+  <div class="vstep"><b>your Make/ repo</b> — standalone, where you put it <small>referenced via YEMAYA_MAKE_HOME / [make] home (install scripts) / MAKE_CMD</small></div>
   <div class="varrow">↓ <span>on every build, the scratch copies the master from the template</span></div>
   <div class="vstep"><b>scratch/Make/</b> <small>throwaway build copy — every build runs here (source Make/setup + make target)</small></div>
 </div>
@@ -157,7 +157,7 @@ pip install "git+https://github.com/&lt;you&gt;/yemaya.git"</code></pre>
   <pre><code>git clone https://github.com/&lt;you&gt;/yemaya.git
 cd yemaya
 pip install -e .</code></pre>
-  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master is a <strong>standalone repo</strong> (the single source of truth) that you clone where you want — it compiles C/C++ with or without yemaya. yemaya references it via the <code>YEMAYA_MAKE_HOME</code> environment variable (or <code>MAKE_CMD</code> if you sourced <code>Make/setup</code>); every build copies it into its scratch (that is how the examples run). Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
+  <p>You then have a <code>yemaya</code> command on your <code>PATH</code>. The <code>Make/</code> build master is a <strong>standalone repo</strong> (the single source of truth) that you clone where you want — it compiles C/C++ with or without yemaya. yemaya references it in this order: <code>YEMAYA_MAKE_HOME</code> environment variable, then <code>[make] home</code> in the global config (written once by the Make repo <code>install.sh</code>/<code>install.bat</code>), then <code>MAKE_CMD</code> (if you sourced <code>Make/setup</code>); every build copies it into its scratch (that is how the examples run). Without pip: <code>PYTHONPATH=/path/to/yemaya python3 -m yemaya &lt;command&gt; --project &lt;name&gt;</code>.</p>
   <h3>System dependencies (per stack)</h3>
   <table>
     <tr><th>Stack</th><th>Runtime needed</th></tr>
@@ -190,7 +190,10 @@ host    = "build-host.example"
 scratch = "/tmp/yemaya_scratch"
 
 [scratch]
-root = ""                   # empty = system temp (a LOCAL disk). Override to relocate.</code></pre>
+root = ""                   # empty = system temp (a LOCAL disk). Override to relocate.
+
+[make]
+home = ""                   # empty = YEMAYA_MAKE_HOME / MAKE_CMD (set once by the Make repo install scripts)</code></pre>
   <h3>Project — <code>projets/&lt;name&gt;.toml</code> (from <code>examples/c-calc</code>)</h3>
   <pre><code>name   = "calc"
 path   = "calc"
@@ -216,7 +219,7 @@ max_retries    = 2</code></pre>
 
 <section id="contract">
   <h2>The build contract (<code>Make/</code> + <code>TARGET_DEPS</code> + <code>MAKE_CMD</code>)</h2>
-  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX); <code>Make/setup.bat</code> remains for legacy native-Windows sessions, but yemaya's build path only ever uses <code>setup</code> under a POSIX shell. The master's <strong>single source of truth is the standalone <code>Make/</code> repo</strong> (located via <code>YEMAYA_MAKE_HOME</code> or <code>MAKE_CMD</code>): the scratch copies it on every build (a workspace no longer carries a <code>Make/</code>). Full reference: the Make repo's README (`README.md` / `README.fr.md`).</p>
+  <p>The C/C++ adapter drives a <strong>frozen master Makefile</strong> (<code>Make/Makefile</code>) plus <code>Make/setup</code> (POSIX); <code>Make/setup.bat</code> remains for legacy native-Windows sessions, but yemaya's build path only ever uses <code>setup</code> under a POSIX shell. The master's <strong>single source of truth is the standalone <code>Make/</code> repo</strong> (located via <code>YEMAYA_MAKE_HOME</code>, <code>[make] home</code> in the global config, or <code>MAKE_CMD</code>): the scratch copies it on every build (a workspace no longer carries a <code>Make/</code>). Full reference: the Make repo's README (<code>README.md</code> / <code>README.fr.md</code>).</p>
   <h3>How <code>MAKE_CMD</code> works</h3>
   <div class="vflow">
   <div class="vstep"><b>1 · Make/setup &lt;mode&gt;</b> <small>sourced in a FRESH shell per build step</small></div>
@@ -360,7 +363,7 @@ YEMAYA_HOME=.yemaya yemaya run --project c-calc --max-it 3 --dry-run --auto-appr
   adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
   agents/            # review, coder, tester
   vcs/               # svn, git, none (+ base)
-  (the C/C++ build master is the standalone Make/ repo — referenced via YEMAYA_MAKE_HOME)
+    (the C/C++ build master is the standalone Make/ repo — referenced via YEMAYA_MAKE_HOME / [make] home config)
 examples/
   c-calc/ py-calc/ js-calc/ node-calc/   # self-contained, runnable examples
 doc/                 # this documentation (en + fr)</code></pre>

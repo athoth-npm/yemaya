@@ -51,6 +51,7 @@ def load_global() -> dict[str, Any]:
     llm_raw = raw.get("llm", {}) if isinstance(raw.get("llm"), dict) else {}
     remote_raw = raw.get("remote", {}) if isinstance(raw.get("remote"), dict) else {}
     scratch_raw = raw.get("scratch", {}) if isinstance(raw.get("scratch"), dict) else {}
+    make_raw = raw.get("make", {}) if isinstance(raw.get("make"), dict) else {}
 
     return {
         "workspace": default_ws,
@@ -72,6 +73,10 @@ def load_global() -> dict[str, Any]:
         "scratch": {
             "root": str(scratch_raw.get("root") or ""),
         },
+        # Emplacement du maitre de build C/C++ (repo Make, standalone). Pose une fois
+        # (install.sh / install.bat du repo Make, ou a la main) ; l'env YEMAYA_MAKE_HOME
+        # le surcharge par session. Vide = Make/ non localise (voir make_home).
+        "make_home": str(make_raw.get("home") or ""),
     }
 
 

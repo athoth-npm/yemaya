@@ -68,8 +68,8 @@ Vous obtenez alors une commande `yemaya` sur votre `PATH`.
 
 > Le maitre de build C/C++ est un **repo standalone** (`Make/`), pas une
 partie du package yemaya : il compile du C/C++ avec ou sans yemaya. Clone-le
-où tu veux, puis pointe yemaya dessus avec la variable d'environnement
-`YEMAYA_MAKE_HOME` (voir le contrat de build ci-dessous).
+où tu veux, puis lance son installateur en une fois (`install.sh` /
+`install.bat`) pour pointer yemaya dessus (voir le contrat de build ci-dessous).
 
 > **Sans pip ?** Vous pouvez aussi l'exécuter sur place :
 > `PYTHONPATH=/chemin/vers/yemaya python3 -m yemaya <commande> --project <nom>`
@@ -123,6 +123,10 @@ scratch = "/tmp/yemaya_scratch"
 
 [scratch]
 root = ""                   # vide = dossier temp système (disque LOCAL par défaut)
+
+[make]
+home = ""                   # vide = resolu via YEMAYA_MAKE_HOME / MAKE_CMD
+                           # (fixe une fois par install.sh / install.bat du repo Make)
 ```
 
 > **Note Windows.** Le dossier home y est `%USERPROFILE%\.yemaya`. Fixez
@@ -164,9 +168,11 @@ max_retries = 2
 
 La passerelle C/C++ pilote un **Makefile maître gelé** qui vit **où tu le
 poses** : le repo standalone `Make/`. yemaya le **référence**, ne l'embarque
-jamais : `c-master` le localise via `YEMAYA_MAKE_HOME` (ou `MAKE_CMD` si tu as
-déjà sourcé `Make/setup`), et le scratch le copie dans chaque build ; chaque
-étape de build tourne alors dans son propre shell POSIX frais :
+jamais : `c-master` le localise dans cet ordre — variable d'environnement
+`YEMAYA_MAKE_HOME`, puis `[make] home` dans la config globale (ecrite une fois
+par install.sh / install.bat du repo Make), puis `MAKE_CMD` (si tu as deja source
+`Make/setup`) — et le scratch le copie dans chaque build ; chaque etape de build
+tourne alors dans son propre shell POSIX frais :
 
 ```
 source Make/setup <mode> && make <cible>
