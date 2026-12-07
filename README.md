@@ -69,10 +69,11 @@ pip install -e .
 
 You then have a `yemaya` command on your `PATH`.
 
-> The C/C++ build master is a **standalone repo** (`Make/`), not part of the
-yemaya package: it compiles C/C++ with or without yemaya. Clone it where you
-want, then run its one-time installer (`install.sh` / `install.bat`) to
-point yemaya at it (see the build contract below).
+> The C/C++ build master is a **standalone repo** (`yemaya-make` — clone it
+> **as `Make/`**), not part of the yemaya package: it compiles C/C++ with or
+> without yemaya. Clone it where you want, then register it with its one-time
+> installer (`install.sh` / `install.bat`, or `pip install yemaya-make` +
+> `yemaya-make install`) — see the build contract below.
 
 > **No pip?** You can also run it in place:
 > `PYTHONPATH=/path/to/yemaya python3 -m yemaya <command> --project <name>`

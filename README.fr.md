@@ -71,10 +71,11 @@ pip install -e .
 
 Vous obtenez alors une commande `yemaya` sur votre `PATH`.
 
-> Le maitre de build C/C++ est un **repo standalone** (`Make/`), pas une
-partie du package yemaya : il compile du C/C++ avec ou sans yemaya. Clone-le
-où tu veux, puis lance son installateur en une fois (`install.sh` /
-`install.bat`) pour pointer yemaya dessus (voir le contrat de build ci-dessous).
+> Le maitre de build C/C++ est un **repo standalone** (`yemaya-make` —
+> clone-le **en `Make/`**), pas une partie du package yemaya : il compile du
+> C/C++ avec ou sans yemaya. Clone-le où tu veux, puis enregistre-le avec son
+> installateur en une fois (`install.sh` / `install.bat`, ou `pip install
+> `yemaya-make` + `yemaya-make install`) — voir le contrat de build ci-dessous.
 
 > **Sans pip ?** Vous pouvez aussi l'exécuter sur place :
 > `PYTHONPATH=/chemin/vers/yemaya python3 -m yemaya <commande> --project <nom>`
