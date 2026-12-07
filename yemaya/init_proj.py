@@ -293,9 +293,10 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
     print("Appuyez sur ENTREE pour valider la valeur proposée entre [].\n")
 
     if full_wizard or "adapter" not in explicit_fields:
+        from .adapters import available_adapters
         args.adapter = _ask_choice(
             "Passerelle de stack",
-            ["c-master", "c-make", "js-node", "js-npm", "python-stdlib"],
+            available_adapters(),
             default=args.adapter,
         )
 

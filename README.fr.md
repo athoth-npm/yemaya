@@ -36,8 +36,10 @@ converge, ou que `--max-it` est atteint.
 - **Aucune dépendance Python tierce.** Pile standard. Exige **Python ≥ 3.10**
   (pour `tomllib`).
 - **Modulaire.** La base porte la CLI, la config, les passerelles, le scratch et le
-  build/test ; la boucle LLM (`run`) est le composant **`yemaya-agents`**, enregistré
-  via le groupe d'entry points' `yemaya.commands` (`pip install yemaya[agents]`).
+  build/test. Les composants s'enregistrent via des groupes d'entry points :
+  `yemaya.commands` (la commande `run`, du composant **`yemaya-agents`** —
+  `pip install yemaya[agents]`) et `yemaya.adapters` (passerelles de build/test,
+  ex. les futurs composants `yemaya-html` / `yemaya-php` / `yemaya-asm`).
 - **Builds isolés.** Chaque build tourne dans un scratch jetable (les `bin/`,
   `tmp/`, `include/` générés ne sont jamais copiés) : un binaire ancien ne peut
   jamais masquer une reconstruction à jour.
@@ -305,9 +307,9 @@ yemaya/
   i18n.py            # detection de la langue d'affichage (fr si OS francais, sinon en ; YEMAYA_LANG)
   commands.py        # découverte des commandes externes (entry points yemaya.commands)
   init_proj.py       # wizard d'onboarding interactif
+  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ externes via le groupe d'entry points `yemaya.adapters`)
   (composants : yemaya-agents fournit la commande `run` via entry points ; le maître
    de build C/C++ est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME / [make] home)
-  agents/            # review, coder, tester (agents LLM)
   vcs/               # svn, git (+ base)
 ```
 

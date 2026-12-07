@@ -33,9 +33,11 @@ goal is met, no actionable defect remains, it converges, or `--max-it` is reache
 
 - **Zero third-party Python dependencies.** Pure standard library. Requires
   **Python ≥ 3.10** (for `tomllib`).
-- **Modular.** The base carries the CLI, config, adapters, scratch and build/test;
-  the LLM loop (`run`) is the **`yemaya-agents`** component, registered through the
-  `yemaya.commands` entry-point group (`pip install yemaya[agents]`).
+- **Modular.** The base carries the CLI, config, adapters, scratch and build/test.
+  Components register into it through entry-point groups: `yemaya.commands` (the
+  `run` command, from **`yemaya-agents`** — `pip install yemaya[agents]`) and
+  `yemaya.adapters` (build/test adapters, e.g. future `yemaya-html` / `yemaya-php` /
+  `yemaya-asm` components).
 - **Isolated builds.** Every build runs in a throwaway scratch (generated
   `bin/`, `tmp/`, `include/` are never copied in), so a stale binary can never
   mask a fresh rebuild.
@@ -301,7 +303,8 @@ yemaya/
   i18n.py            # UI language detection (fr if French OS, else en; YEMAYA_LANG override)
   commands.py        # external command discovery (yemaya.commands entry points)
   init_proj.py       # interactive onboarding wizard
-  (components: yemaya-agents provides the  command via entry points; the C/C++
+  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ external via the `yemaya.adapters` entry-point group)
+  (components: yemaya-agents provides the `run` command via entry points; the C/C++
    build master is the standalone Make/ repo — referenced via YEMAYA_MAKE_HOME / [make] home)
   vcs/               # svn, git (+ base)
 ```

@@ -97,7 +97,7 @@ YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></
   <p>Il est <strong>agnostique</strong> : plusieurs <em>adaptateurs</em> de build (C/C++ + <code>Make/</code>, plus JS / Node / Python) et des <em>VCS</em> (SVN, Git). Voir <a href="#fits">Comment tout s'articule</a> pour la vue d'ensemble et <a href="#run">La boucle run</a> pour le schéma détaillé.</p>
   <ul>
     <li><strong>Zéro dépendance Python tierce</strong> — pur standard library, Python ≥ 3.10.</li>
-    <li><strong>Modulaire</strong> — la base porte CLI/config/passerelles/scratch/build-test ; la boucle LLM (<code>run</code>) est le composant <code>yemaya-agents</code>, enregistré via le groupe d'entry points' <code>yemaya.commands</code>.</li>
+    <li><strong>Modulaire</strong> — la base porte CLI/config/passerelles/scratch/build-test. Les composants s'enregistrent via des groupes d'entry points : <code>yemaya.commands</code> (la commande <code>run</code>, du composant <code>yemaya-agents</code>) et <code>yemaya.adapters</code> (passerelles de build/test, ex. les futurs composants <code>yemaya-html</code> / <code>yemaya-php</code> / <code>yemaya-asm</code>).</li>
     <li><strong>Builds isolés</strong> — les <code>bin/</code>, <code>tmp/</code>, <code>include/</code> générés ne sont jamais copiés : un binaire ancien ne peut pas masquer une reconstruction.</li>
     <li><strong>Sûr par défaut</strong> — <code>--dry-run</code> (pas de commit) et une gate humaine sur chaque patch.</li>
     <li><strong>Observable</strong> — chaque étape tracée ; chaque <code>run</code> ajoute un journal JSON.</li>
@@ -361,7 +361,7 @@ YEMAYA_HOME=.yemaya yemaya run --project c-calc --max-it 3 --dry-run --auto-appr
   i18n.py            # detection de la langue d'affichage (fr si OS francais, sinon en ; YEMAYA_LANG)
   commands.py        # découverte des commandes externes (entry points yemaya.commands)
   init_proj.py       # onboarding (CLI + wizard)
-  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés)
+  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés) ; passerelles externes via le groupe yemaya.adapters
   vcs/               # svn, git, none (+ base)
     (composants : yemaya-agents fournit la commande run via entry points ; le maître
      de build C/C++ est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME / [make] home config)

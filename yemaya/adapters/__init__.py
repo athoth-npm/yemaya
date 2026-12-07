@@ -45,6 +45,53 @@ def normalize_adapter(key: object) -> str:
     return ADAPTER_ALIASES.get(dashed, dashed)
 
 
+## @var ADAPTERS_GROUP
+#  @brief Groupe d'entry points par lequel les composants enregistrent des passerelles.
+ADAPTERS_GROUP = "yemaya.adapters"
+
+_discovered: list | None = None
+
+
+## @brief Charge les passerelles externes enregistrées par les composants.
+#  @details Chaque entry point du groupe `yemaya.adapters` charge une CLASSE de
+#           StackAdapter (ou une instance). Les noms de passerelle des composants
+#           ne doivent pas entrer en collision avec les passerelles intégrées
+#           (en cas de collision, l'intégrée gagne). Resultat mis en cache.
+#  @return Liste des instances de StackAdapter externes (vide si aucun composant).
+def discover_adapters() -> list:
+    global _discovered
+    if _discovered is not None:
+        return _discovered
+    found: list = []
+    try:
+        from importlib.metadata import entry_points
+        eps = entry_points().select(group=ADAPTERS_GROUP)
+    except Exception:
+        eps = []
+    for ep in sorted(eps, key=lambda e: e.name):
+        try:
+            obj = ep.load()
+        except Exception as exc:
+            print("[yemaya] passerelle externe '%s' indisponible : %s" % (ep.name, exc))
+            continue
+        if isinstance(obj, type):
+            obj = obj()
+        found.append(obj)
+    _discovered = found
+    return found
+
+
+## @brief Noms des passerelles disponibles (intégrées + composants), triés.
+#  @return Liste des noms de passerelle.
+def available_adapters() -> list[str]:
+    names = list(ADAPTERS)
+    for adapter in discover_adapters():
+        name = str(getattr(adapter, "adapter_name", ""))
+        if name and name not in names:
+            names.append(name)
+    return sorted(names)
+
+
 ## @brief Instancie la passerelle correspondant à la configuration du projet.
 #  @param project_cfg Configuration du projet.
 #  @return Instance de StackAdapter.
@@ -52,7 +99,14 @@ def get_adapter(project_cfg: dict) -> StackAdapter:
     adapter_key = normalize_adapter(project_cfg.get("adapter") or project_cfg.get("stack"))
     adapter_cls = ADAPTERS.get(adapter_key)
     if adapter_cls is None:
-        raise ValueError(f"Passerelle inconnue : {adapter_key}")
+        # Passerelle externe (composant) ?
+        for adapter in discover_adapters():
+            if str(getattr(adapter, "adapter_name", "")) == adapter_key:
+                return adapter
+        raise ValueError(
+            "Passerelle inconnue : %s (disponibles : %s)"
+            % (adapter_key, ", ".join(available_adapters()))
+        )
     return adapter_cls()
 
 
@@ -65,6 +119,9 @@ __all__ = [
     "PythonStdlibAdapter",
     "ADAPTERS",
     "ADAPTER_ALIASES",
+    "ADAPTERS_GROUP",
     "normalize_adapter",
     "get_adapter",
+    "discover_adapters",
+    "available_adapters",
 ]
