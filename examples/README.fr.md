@@ -51,8 +51,9 @@ $env:YEMAYA_HOME = ".yemaya"
 yemaya build-test --project c-calc
 ```
 
-La commande `run` (boucle multi-agents avec LLM) exige une section `[llm]` dans
-`.yemaya/config.toml` — absente ici par defaut (voir le README principal).
+La commande `run` (boucle multi-agents avec LLM) est fournie par le composant
+`yemaya-agents` (`pip install yemaya[agents]`) et exige une section `[llm]` dans
+`.yemaya/config.toml` — les deux sont absents ici par defaut (voir le README principal).
 
 > La ligne de resultat est localisee : `RESULTAT : VERT/ROUGE` sur un OS
 > francais, `RESULT : GREEN/RED` sinon (`YEMAYA_LANG=fr|en` pour forcer).

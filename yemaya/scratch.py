@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 import shutil
+import subprocess
+import tarfile
 import tempfile
 from typing import Any
 
@@ -129,3 +131,24 @@ def new(global_cfg: dict[str, Any], project_cfg: dict[str, Any]) -> ScratchEnv:
         dst_proj.mkdir(parents=True, exist_ok=True)
 
     return ScratchEnv(root=root, proj=dst_proj)
+
+## @brief Transfère le répertoire scratch local vers l'hôte Linux via tar over SSH.
+#  @param global_cfg Configuration globale (section remote).
+#  @param scratch_root Racine locale du scratch à transférer.
+def transfer_scratch(global_cfg: dict[str, Any], scratch_root: Path) -> None:
+    remote = global_cfg["remote"]
+    cmd = (
+        "rm -rf %s && mkdir -p %s && tar -xf - -C %s"
+        % (remote["scratch"], remote["scratch"], remote["scratch"])
+    )
+    proc = subprocess.Popen(
+        ["ssh", "-o", "StrictHostKeyChecking=accept-new", remote["host"], cmd],
+        stdin=subprocess.PIPE,
+    )
+    assert proc.stdin is not None
+    with tarfile.open(fileobj=proc.stdin, mode="w") as archive:
+        archive.add(str(scratch_root), arcname=".")
+    proc.stdin.close()
+    rc = proc.wait()
+    if rc != 0:
+        raise RuntimeError("scratch transfer failed (rc=%d)" % rc)

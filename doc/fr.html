@@ -82,7 +82,7 @@ YEMAYA_HOME=.yemaya yemaya check --project c-calc       # valide l'env + l'adapt
 YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></pre>
   <p>Fin attendue : <span class="ok">RESULTAT : VERT</span> (5 cas : <code>add</code>, <code>sub</code>, <code>mul</code>, <code>div</code>, <code>div_zero</code>).</p>
   <h3>La boucle LLM sur c-calc</h3>
-  <p>Plante un bug (fais <code>calc_add</code> retourner <code>a - b</code>), puis <code>yemaya run --project c-calc --max-it 3 --dry-run --auto-approve</code> (exige <code>[llm]</code> dans <code>.yemaya/config.toml</code>). La revue rapporte <code>REV-001 src/calc_ops.c:4 — calc_add uses subtraction instead of addition</code>, le patch corrige, le re-test passe VERT, et le run s'arrête (convergence). Le workspace reste intact (<code>--dry-run</code>).</p>
+  <p>Plante un bug (fais <code>calc_add</code> retourner <code>a - b</code>), puis <code>yemaya run --project c-calc --max-it 3 --dry-run --auto-approve</code> (exige le composant <code>yemaya-agents</code> (<code>pip install yemaya[agents]</code>) et <code>[llm]</code> dans <code>.yemaya/config.toml</code>). La revue rapporte <code>REV-001 src/calc_ops.c:4 — calc_add uses subtraction instead of addition</code>, le patch corrige, le re-test passe VERT, et le run s'arrête (convergence). Le workspace reste intact (<code>--dry-run</code>).</p>
 </section>
 
 <section id="overview">
@@ -97,6 +97,7 @@ YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></
   <p>Il est <strong>agnostique</strong> : plusieurs <em>adaptateurs</em> de build (C/C++ + <code>Make/</code>, plus JS / Node / Python) et des <em>VCS</em> (SVN, Git). Voir <a href="#fits">Comment tout s'articule</a> pour la vue d'ensemble et <a href="#run">La boucle run</a> pour le schéma détaillé.</p>
   <ul>
     <li><strong>Zéro dépendance Python tierce</strong> — pur standard library, Python ≥ 3.10.</li>
+    <li><strong>Modulaire</strong> — la base porte CLI/config/passerelles/scratch/build-test ; la boucle LLM (<code>run</code>) est le composant <code>yemaya-agents</code>, enregistré via le groupe d'entry points' <code>yemaya.commands</code>.</li>
     <li><strong>Builds isolés</strong> — les <code>bin/</code>, <code>tmp/</code>, <code>include/</code> générés ne sont jamais copiés : un binaire ancien ne peut pas masquer une reconstruction.</li>
     <li><strong>Sûr par défaut</strong> — <code>--dry-run</code> (pas de commit) et une gate humaine sur chaque patch.</li>
     <li><strong>Observable</strong> — chaque étape tracée ; chaque <code>run</code> ajoute un journal JSON.</li>
@@ -151,6 +152,8 @@ YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></
   <h2>Installation</h2>
   <h3>Depuis GitHub / PyPI</h3>
   <pre><code>pip install yemaya
+# ajoute le composant boucle LLM (la commande run) :
+pip install "yemaya[agents]"
 # ou directement depuis un remote git :
 pip install "git+https://github.com/&lt;you&gt;/yemaya.git"</code></pre>
   <h3>Depuis un checkout local (editable)</h3>
@@ -261,7 +264,7 @@ test: ../debug/bin/calc.so ../include/calc_ops.h
       (init le signale quand le Makefile pré-existe ; chaque entrée est <code>[dir, cible]</code>).</li>
   <li><code>yemaya check --project &lt;name&gt;</code> — env, adaptateur, VCS, LLM.</li>
   <li><code>yemaya build-test --project &lt;name&gt;</code> — la baseline VERT/ROUGE (sans LLM).</li>
-  <li><code>yemaya run --project &lt;name&gt;</code> — le cycle orienté objectif (schéma ci-dessus).</li>
+  <li><code>yemaya run --project &lt;name&gt;</code> — le cycle orienté objectif (schéma ci-dessus). Fourni par le composant <code>yemaya-agents</code>.</li>
 </ol>
 <div class="note">Le <code>AGENTS.md</code> du projet est lu par les agents LLM (revue + correctif) — y écrire
 l'objectif, les fichiers protégés et les contraintes.</div>
@@ -274,7 +277,7 @@ l'objectif, les fichiers protégés et les contraintes.</div>
     <tr><td><code>init</code></td><td>non</td><td>Onboard d'un <strong>nouveau</strong> projet (ou <strong>adoption</strong> d'un existant) : écrit le TOML projet et une section technique dans <code>AGENTS.md</code> (le maitre <code>Make/</code> est embarqué dans le package — rien à installer).</td></tr>
     <tr><td><code>check --project X</code></td><td>probe</td><td>Valide l'environnement (workspace, projet, AGENTS.md, adaptateur, VCS, LLM, SSH). Pas de build.</td></tr>
     <tr><td><code>build-test --project X</code></td><td><strong>non</strong></td><td>Build dans un scratch frais + exécute les suites. Affiche log + JSON + <code>RESULTAT : VERT/ROUGE</code>. Sortie 0/1.</td></tr>
-    <tr><td><code>run --project X</code></td><td><strong>oui</strong></td><td>Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test → commit).</td></tr>
+    <tr><td><code>run --project X</code></td><td><strong>oui</strong></td><td>Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test → commit). <strong>Fourni par le composant <code>yemaya-agents</code></strong> (<code>pip install yemaya[agents]</code>).</td></tr>
   </table>
   <pre><code>cd examples
 YEMAYA_HOME=.yemaya yemaya check --project c-calc
@@ -356,15 +359,12 @@ YEMAYA_HOME=.yemaya yemaya run --project c-calc --max-it 3 --dry-run --auto-appr
   scratch.py         # scratch isolé (projet + maitre Make/ + frères référencés)
   rapport.py         # parsing résultats + warnings (VERT/ROUGE ou GREEN/RED)
   i18n.py            # detection de la langue d'affichage (fr si OS francais, sinon en ; YEMAYA_LANG)
-  gates.py           # gates de patch
-  patch.py           # application de patch
-  llm.py             # client HTTP compatible OpenAI/Ollama (urllib)
+  commands.py        # découverte des commandes externes (entry points yemaya.commands)
   init_proj.py       # onboarding (CLI + wizard)
   adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés)
-  agents/            # review, coder, tester
   vcs/               # svn, git, none (+ base)
-  (le maitre de build C/C++ est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME / [make] home config)
-examples/
+    (composants : yemaya-agents fournit la commande run via entry points ; le maître
+     de build C/C++ est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME / [make] home config)
   c-calc/ py-calc/ js-calc/ node-calc/   # exemples autonomes et executables
 doc/                 # cette documentation (en + fr)</code></pre>
 </section>

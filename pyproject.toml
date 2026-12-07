@@ -10,6 +10,10 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+# Boucle multi-agents LLM (commande run) — repo yemaya-agents
+agents = ["yemaya-agents>=0.1.0"]
+
 [project.scripts]
 yemaya = "yemaya.__main__:main"
 

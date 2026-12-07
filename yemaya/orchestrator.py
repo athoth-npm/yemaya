@@ -15,19 +15,22 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-import tarfile
 
 from . import builders
+from . import commands
 from . import config as Cfg
-from . import gates
 from . import i18n
 from . import init_proj
-from . import patch as patch_mod
-from . import rapport
 from . import scratch
 from . import vcs
 from .adapters import get_adapter
-from .agents import coder, review, tester
+
+
+## @var _MISSING_HINTS
+#  @brief Commandes connues fournies par des paquets composants (message d'aide si absents).
+_MISSING_HINTS = {
+    "run": "yemaya-agents (py -m pip install yemaya[agents])",
+}
 
 
 ## @brief Retourne et crée au besoin le répertoire de journaux d'exécution.
@@ -181,11 +184,16 @@ def cmd_check(global_cfg: dict, project_cfg: dict) -> int:
     vcs_adapter = vcs.get_vcs(project_cfg)
     print("vcs       :", vcs_adapter.vcs_name)
 
-    from . import llm
     llm_cfg = global_cfg["llm"]
+    try:
+        from yemaya_agents import llm
+    except ImportError:
+        llm = None
+    if llm is None:
+        print("llm       : ABSENT — installe le paquet yemaya-agents (pip install yemaya[agents])")
     # Pas de [llm] configure (base_url par defaut + pas de cle) : on ne tente pas de
     # connexion (qui echouerait sur le defaut Ollama) — message clair a la place.
-    if not llm_cfg.get("key") and llm_cfg.get("base_url") == "http://127.0.0.1:11434/v1":
+    elif not llm_cfg.get("key") and llm_cfg.get("base_url") == "http://127.0.0.1:11434/v1":
         print("llm       : NON CONFIGURE — ajoute [llm] dans config.toml (voir README)")
     else:
         try:
@@ -227,7 +235,7 @@ def cmd_check(global_cfg: dict, project_cfg: dict) -> int:
 def cmd_build_test(global_cfg: dict, project_cfg: dict) -> int:
     scratch_env = scratch.new(global_cfg, project_cfg)
     try:
-        log, results, green, details, summary, fails = _build_and_test(global_cfg, project_cfg, scratch_env)
+        log, results, green, details, summary, fails = builders.build_and_test(global_cfg, project_cfg, scratch_env)
     finally:
         scratch_env.dispose()
     print(log)
@@ -561,20 +569,22 @@ def _validate_configured_project(name: str) -> tuple[bool, str]:
     return True, ""
 
 
-## @brief Exécute le wizard interactif de l'orchestrateur pour compléter les options manquantes.
-#  @param args Namespace argparse initial.
-#  @param explicit_fields Ensemble des noms d'options explicitement passées sur la CLI.
-#  @return Namespace complété.
-def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.Namespace:
+def run_wizard(
+    args: argparse.Namespace,
+    explicit_fields: set[str],
+    ext_by_name: dict | None = None,
+) -> argparse.Namespace:
+    ext_by_name = ext_by_name or {}
     full_wizard = len(explicit_fields) == 0
     print("=== Assistant d'orchestration (yemaya) ===")
-    print("Appuyez sur ENTREE pour valider la valeur proposée entre [].\n")
+    print("Appuyez sur ENTREE pour valider la valeur proposee entre [].\n")
 
     if "cmd" not in explicit_fields or not args.cmd:
+        ext_names = sorted(ext_by_name)
         args.cmd = init_proj._ask_choice(
-            "Action à exécuter",
-            ["run", "build-test", "check", "init"],
-            default=args.cmd or "run",
+            "Action a executer",
+            ext_names + ["build-test", "check", "init"],
+            default=ext_names[0] if ext_names else "build-test",
         )
 
     if args.cmd == "init":
@@ -583,7 +593,7 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
     if "project" not in explicit_fields or not args.project:
         available = _list_configured_projects()
         if available:
-            print(f"Projets configurés disponibles : {', '.join(available)}")
+            print(f"Projets configures disponibles : {', '.join(available)}")
         args.project = init_proj._ask_str(
             "Nom du projet",
             default=args.project or _guess_project(),
@@ -591,68 +601,23 @@ def run_wizard(args: argparse.Namespace, explicit_fields: set[str]) -> argparse.
             validator=_validate_configured_project,
         )
 
-    if args.cmd == "run":
-        if full_wizard or "goal_type" not in explicit_fields:
-            args.goal_type = init_proj._ask_choice(
-                "Type d'objectif",
-                ["zero_critical_bugs", "feature_verified"],
-                default=args.goal_type,
-            )
-
-        if args.goal_type == "feature_verified" and (
-            full_wizard or "feature" not in explicit_fields
-        ):
-            args.feature = init_proj._ask_str(
-                "Nom ou description de la fonctionnalité à vérifier",
-                default=args.feature or None,
-                required=True,
-            )
-
-        if full_wizard or "severities" not in explicit_fields:
-            args.severities = init_proj._ask_list(
-                "Sévérités bloquantes (ex: critical, major)",
-                default=args.severities or ["critical"],
-            )
-
-        if full_wizard or "files" not in explicit_fields:
-            args.files = init_proj._ask_list(
-                "Restreindre le périmètre à certains fichiers (vide = tout le projet)",
-                default=args.files,
-            )
-
-        if full_wizard or "max_it" not in explicit_fields:
-            args.max_it = init_proj._ask_int(
-                "Nombre maximal d'itérations",
-                default=args.max_it,
-                min_val=1,
-            )
-
-        if full_wizard or "dry_run" not in explicit_fields:
-            args.dry_run = init_proj._ask_bool(
-                "Mode dry-run (tester dans scratch sans commit VCS)",
-                default=args.dry_run,
-            )
+    if args.cmd in ext_by_name:
+        hook = getattr(ext_by_name[args.cmd], "wizard", None)
+        if hook is not None:
+            args = hook(args, explicit_fields, full_wizard)
 
     print()
     return args
 
 
-## @brief Détecte quelles options CLI ont été explicitement fournies par l'utilisateur.
-#  @param argv Liste d'arguments CLI (défaut : sys.argv[1:]).
-#  @return Ensemble des champs explicités.
-def _detect_explicit_fields(argv: list[str] | None = None) -> set[str]:
+def _detect_explicit_fields(
+    argv: list[str] | None = None,
+    ext_by_name: dict | None = None,
+) -> set[str]:
     tokens = sys.argv[1:] if argv is None else argv
-    mapping = {
-        "--project": "project",
-        "--max-it": "max_it",
-        "--goal-type": "goal_type",
-        "--feature": "feature",
-        "--severity": "severities",
-        "--file": "files",
-        "--dry-run": "dry_run",
-        "--no-dry-run": "dry_run",
-        "--auto-approve": "auto_approve",
-    }
+    mapping: dict[str, str] = {"--project": "project"}
+    for cmd in (ext_by_name or {}).values():
+        mapping.update(getattr(cmd, "OPTIONS", {}) or {})
     explicit: set[str] = set()
     for idx, tok in enumerate(tokens):
         if idx == 0 and not tok.startswith("-"):
@@ -664,89 +629,55 @@ def _detect_explicit_fields(argv: list[str] | None = None) -> set[str]:
     return explicit
 
 
-## @brief Construit le parseur CLI principal de l'orchestrateur.
-#  @return Instance argparse.ArgumentParser configurée.
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(ext_by_name: dict | None = None) -> argparse.ArgumentParser:
+    ext_by_name = ext_by_name or {}
+    choices = ["init", "check", "build-test"] + sorted(ext_by_name)
     parser = argparse.ArgumentParser(
         prog="yemaya",
-        description="Pipeline multi-agents orienté objectifs (init / check / build-test / run)",
+        description="Pipeline oriente objectifs (init / check / build-test + commandes de composants)",
     )
     parser.add_argument(
         "cmd",
         nargs="?",
-        choices=["init", "check", "build-test", "run"],
+        choices=choices,
         default="",
-        help="Commande à exécuter (omis = wizard complet)",
+        help="Commande a executer (omis = wizard complet)",
     )
     parser.add_argument("--project", default="", help="Nom du projet (projets/<nom>.toml)")
-    parser.add_argument("--max-it", type=int, default=5, help="Nombre maximal d'itérations pour run")
-    parser.add_argument(
-        "--goal-type",
-        choices=["zero_critical_bugs", "feature_verified"],
-        default="zero_critical_bugs",
-        help="Objectif du run",
-    )
-    parser.add_argument(
-        "--feature",
-        default="",
-        help="Fonctionnalité visée (si goal-type=feature_verified)",
-    )
-    parser.add_argument(
-        "--severity",
-        dest="severities",
-        action="append",
-        default=[],
-        help="Sévérité bloquante (répétable, défaut: critical)",
-    )
-    parser.add_argument(
-        "--file",
-        dest="files",
-        action="append",
-        default=[],
-        help="Fichier inclus dans le périmètre d'analyse (répétable)",
-    )
-    parser.add_argument(
-        "--dry-run",
-        dest="dry_run",
-        action="store_true",
-        default=False,
-        help="Ne fait pas de commit VCS",
-    )
-    parser.add_argument(
-        "--no-dry-run",
-        dest="dry_run",
-        action="store_false",
-        help="Autorise le commit VCS si vert",
-    )
-    parser.add_argument(
-        "--auto-approve",
-        action="store_true",
-        default=False,
-        help="Valide automatiquement les gates",
-    )
+    for cmd in sorted(ext_by_name.values(), key=lambda c: c.name):
+        cmd.add_args(parser)
     parser.add_argument(
         "--non-interactive",
         action="store_true",
-        help="Désactive le wizard ; exige tous les paramètres obligatoires sur la CLI",
+        help="Desactive le wizard ; exige tous les parameters obligatoires sur la CLI",
     )
     return parser
 
 
-## @brief Point d'entrée principal de l'orchestrateur.
-#  @param argv Arguments CLI optionnels (hors sous-commande init déléguée).
-#  @return Code de sortie du processus.
 def main(argv: list[str] | None = None) -> int:
     raw_argv = sys.argv[1:] if argv is None else argv
 
     if raw_argv and raw_argv[0] == "init":
         return init_proj.main(raw_argv[1:])
 
-    parser = build_parser()
-    args = parser.parse_args(raw_argv)
-    explicit_fields = _detect_explicit_fields(raw_argv)
+    ext_commands = commands.discover()
+    ext_by_name = {cmd.name: cmd for cmd in ext_commands}
 
-    if not args.non_interactive and (len(explicit_fields) == 0 or not args.cmd or not args.project):
-        args = run_wizard(args, explicit_fields)
+    if raw_argv and raw_argv[0] in _MISSING_HINTS and raw_argv[0] not in ext_by_name:
+        print(
+            "commande '%s' indisponible : installe le paquet %s"
+            % (raw_argv[0], _MISSING_HINTS[raw_argv[0]])
+        )
+        return 1
+
+    parser = build_parser(ext_by_name)
+    args = parser.parse_args(raw_argv)
+    explicit_fields = _detect_explicit_fields(raw_argv, ext_by_name)
+
+    if not args.non_interactive and (
+        len(explicit_fields) == 0 or not args.cmd or not args.project
+    ):
+        args = run_wizard(args, explicit_fields, ext_by_name)
 
     if args.cmd == "init":
         return init_proj.main([])
@@ -766,23 +697,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "build-test":
         return cmd_build_test(global_cfg, project_cfg)
 
-    if args.goal_type == "feature_verified" and not args.feature:
-        parser.error("L'option --feature est requise lorsque --goal-type=feature_verified.")
+    if args.cmd in ext_by_name:
+        ctx = {"global_cfg": global_cfg, "project_cfg": project_cfg}
+        return ext_by_name[args.cmd].execute(args, ctx)
 
-    goal = {
-        "type": args.goal_type,
-        "feature": args.feature,
-        "severities": args.severities or ["critical"],
-        "files": args.files,
-    }
-    return cmd_run(
-        global_cfg,
-        project_cfg,
-        args.max_it,
-        goal,
-        dry_run=args.dry_run,
-        auto_approve=args.auto_approve,
-    )
+    parser.error("commande inconnue : %s" % args.cmd)
+    return 2
 
 
 if __name__ == "__main__":

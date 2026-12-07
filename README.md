@@ -33,6 +33,9 @@ goal is met, no actionable defect remains, it converges, or `--max-it` is reache
 
 - **Zero third-party Python dependencies.** Pure standard library. Requires
   **Python ≥ 3.10** (for `tomllib`).
+- **Modular.** The base carries the CLI, config, adapters, scratch and build/test;
+  the LLM loop (`run`) is the **`yemaya-agents`** component, registered through the
+  `yemaya.commands` entry-point group (`pip install yemaya[agents]`).
 - **Isolated builds.** Every build runs in a throwaway scratch (generated
   `bin/`, `tmp/`, `include/` are never copied in), so a stale binary can never
   mask a fresh rebuild.
@@ -50,6 +53,8 @@ goal is met, no actionable defect remains, it converges, or `--max-it` is reache
 
 ```bash
 pip install yemaya
+# add the LLM loop component (the `run` command):
+pip install "yemaya[agents]"
 # or, straight from a git remote:
 pip install "git+https://github.com/<you>/yemaya.git"
 ```
@@ -221,7 +226,7 @@ Run `yemaya --help` for the full option list.
 | `init` | no | Interactive onboarding of a **new** project: writes `~/.yemaya/projets/<name>.toml` and a technical section in the project's `AGENTS.md` (adapter + VCS, with sensible defaults). |
 | `check --project X` | probe only | Validate the environment: workspace, project dir, `AGENTS.md`, adapter, VCS, LLM (served model), SSH. Diagnostic — no build. |
 | `build-test --project X` | **no** | Build in a fresh scratch + run the test suites. Prints the log, a JSON `{results, summary, failures}` and the result line (localized: `RESULTAT : VERT/ROUGE` on a French OS, `RESULT : GREEN/RED` otherwise; force with `YEMAYA_LANG=fr|en`). Exit code `0`/`1`. |
-| `run --project X` | **yes** | The full goal-oriented cycle (baseline → review → fix → gate → re-test). |
+| `run --project X` | **yes** | The full goal-oriented cycle (baseline → review → fix → gate → re-test). **Provided by the `yemaya-agents` component** (install with `pip install yemaya[agents]`). |
 
 ### Examples
 
@@ -290,16 +295,13 @@ yemaya/
   orchestrator.py    # CLI, commands (init/check/build-test/run), the run loop
   config.py          # global + project TOML loading (YEMAYA_HOME aware)
   builders.py        # build/test bridge to the stack adapters
-  scratch.py         # isolated scratch (copies the bundled Make/ master + referenced siblings)
+  scratch.py         # isolated scratch (copies the referenced Make/ master + referenced siblings)
   rapport.py         # test-result + warning parsing (VERT/ROUGE or GREEN/RED)
   i18n.py            # UI language detection (fr if French OS, else en; YEMAYA_LANG override)
-  gates.py           # patch gates (human/auto)
-  patch.py           # patch application
-  llm.py             # lightweight OpenAI/Ollama-compatible HTTP client (urllib)
+  commands.py        # external command discovery (yemaya.commands entry points)
   init_proj.py       # interactive onboarding wizard
-  (the C/C++ build master is the standalone Make/ repo — referenced via YEMAYA_MAKE_HOME)
-  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base; legacy names aliased)
-  agents/            # review, coder, tester (LLM agents)
+  (components: yemaya-agents provides the  command via entry points; the C/C++
+   build master is the standalone Make/ repo — referenced via YEMAYA_MAKE_HOME / [make] home)
   vcs/               # svn, git (+ base)
 ```
 

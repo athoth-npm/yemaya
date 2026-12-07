@@ -35,6 +35,9 @@ converge, ou que `--max-it` est atteint.
 
 - **Aucune dépendance Python tierce.** Pile standard. Exige **Python ≥ 3.10**
   (pour `tomllib`).
+- **Modulaire.** La base porte la CLI, la config, les passerelles, le scratch et le
+  build/test ; la boucle LLM (`run`) est le composant **`yemaya-agents`**, enregistré
+  via le groupe d'entry points' `yemaya.commands` (`pip install yemaya[agents]`).
 - **Builds isolés.** Chaque build tourne dans un scratch jetable (les `bin/`,
   `tmp/`, `include/` générés ne sont jamais copiés) : un binaire ancien ne peut
   jamais masquer une reconstruction à jour.
@@ -52,6 +55,8 @@ converge, ou que `--max-it` est atteint.
 
 ```bash
 pip install yemaya
+# ajoute le composant boucle LLM (la commande `run`) :
+pip install "yemaya[agents]"
 # ou, directement depuis une remote git :
 pip install "git+https://github.com/<vous>/yemaya.git"
 ```
@@ -225,7 +230,7 @@ récursion de sous-répertoires).
 | `init` | non | Onboarding interactif d'un **nouveau** projet : écrit `<home>/.yemaya/projets/<nom>.toml` et une section technique dans le `AGENTS.md` du projet (passerelle + VCS, avec valeurs par défaut). |
 | `check --project X` | probe seule | Valide l'environnement : workspace, dossier projet, `AGENTS.md`, passerelle, VCS, LLM (modèle servi), SSH. Diagnostic — pas de build. |
 | `build-test --project X` | **non** | Build dans un scratch frais + exécution des suites. Affiche le log, un JSON `{results, summary, failures}` et la ligne de resultat (localisee : `RESULTAT : VERT/ROUGE` sur OS francais, `RESULT : GREEN/RED` sinon ; forcer avec `YEMAYA_LANG=fr|en`). Code de sortie `0`/`1`. |
-| `run --project X` | **oui** | Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test). |
+| `run --project X` | **oui** | Le cycle complet orienté objectif (baseline → revue → correctif → gate → re-test). **Fourni par le composant `yemaya-agents`** (installer avec `pip install yemaya[agents]`). |
 
 ### Exemples
 
@@ -294,15 +299,13 @@ yemaya/
   orchestrator.py    # CLI, commandes (init/check/build-test/run), boucle de run
   config.py          # chargement TOML global + projet (sensible à YEMAYA_HOME)
   builders.py        # pont build/test vers les passerelles de stack
-  scratch.py         # scratch isolé (copie le maître Make/ embarqué + frères référencés)
+  scratch.py         # scratch isolé (copie le maître Make/ référencé + frères référencés)
   rapport.py         # parsing des résultats de tests + warnings (VERT/ROUGE ou GREEN/RED)
   i18n.py            # detection de la langue d'affichage (fr si OS francais, sinon en ; YEMAYA_LANG)
-  gates.py           # gates de patch (humain/auto)
-  patch.py           # application de patch
-  llm.py             # client HTTP léger compatible OpenAI/Ollama (urllib)
+  commands.py        # découverte des commandes externes (entry points yemaya.commands)
   init_proj.py       # wizard d'onboarding interactif
-  (le maître Make/ de build est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME)
-  adapters/          # c-master, c-make, js-node, js-npm, python-stdlib (+ base ; noms legacy aliasés)
+  (composants : yemaya-agents fournit la commande `run` via entry points ; le maître
+   de build C/C++ est le repo standalone Make/ — référencé via YEMAYA_MAKE_HOME / [make] home)
   agents/            # review, coder, tester (agents LLM)
   vcs/               # svn, git (+ base)
 ```

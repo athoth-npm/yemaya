@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from . import rapport
+from . import scratch
 from .adapters import get_adapter
 
 
@@ -85,3 +86,19 @@ def run_tests(
     # on ne déclare jamais le vert.
     green = rapport.is_green(details, summary) and not fails and not out.get("empty", False)
     return log, raw_results, green, details, summary, fails
+
+## @brief Compile puis exécute la suite de tests sur un environnement scratch.
+#  @details Pont bas-niveau partagé par build-test (base) et run (composant agents) :
+#           transfert SSH si build_on = linux, puis déléguation à l'adaptateur.
+#  @param global_cfg Configuration globale.
+#  @param project_cfg Configuration du projet.
+#  @param scratch_env Instance de scratch isolé.
+#  @return Tuple (log, results, green, details, summary, fails).
+def build_and_test(
+    global_cfg: dict[str, Any],
+    project_cfg: dict[str, Any],
+    scratch_env,
+) -> tuple[str, list[dict[str, Any]], bool, list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
+    if global_cfg["build_on"] == "linux":
+        scratch.transfer_scratch(global_cfg, scratch_env.root)
+    return run_tests(global_cfg, project_cfg, scratch_env)

@@ -49,8 +49,9 @@ $env:YEMAYA_HOME = ".yemaya"
 yemaya build-test --project c-calc
 ```
 
-The `run` command (the multi-agent LLM loop) needs a `[llm]` section in
-`.yemaya/config.toml` — intentionally absent here (see the main README).
+The `run` command (the multi-agent LLM loop) is provided by the
+`yemaya-agents` component (`pip install yemaya[agents]`) and needs a `[llm]` section in
+`.yemaya/config.toml` — both are intentionally absent here (see the main README).
 
 > The result line is localized: `RESULTAT : VERT/ROUGE` on a French OS,
 > `RESULT : GREEN/RED` otherwise (`YEMAYA_LANG=fr|en` to force).
