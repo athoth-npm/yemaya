@@ -58,13 +58,13 @@ pip install yemaya
 # ajoute le composant boucle LLM (la commande `run`) :
 pip install "yemaya[agents]"
 # ou, directement depuis une remote git :
-pip install "git+https://github.com/<vous>/yemaya.git"
+pip install "git+https://github.com/athoth-npm/yemaya.git"
 ```
 
 ### Depuis un checkout local (editable)
 
 ```bash
-git clone https://github.com/<vous>/yemaya.git
+git clone https://github.com/athoth-npm/yemaya.git
 cd yemaya
 pip install -e .
 ```

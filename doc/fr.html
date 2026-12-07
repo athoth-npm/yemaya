@@ -155,9 +155,9 @@ YEMAYA_HOME=.yemaya yemaya build-test --project c-calc  # build + tests</code></
 # ajoute le composant boucle LLM (la commande run) :
 pip install "yemaya[agents]"
 # ou directement depuis un remote git :
-pip install "git+https://github.com/&lt;you&gt;/yemaya.git"</code></pre>
+pip install "git+https://github.com/athoth-npm/yemaya.git"</code></pre>
   <h3>Depuis un checkout local (editable)</h3>
-  <pre><code>git clone https://github.com/&lt;you&gt;/yemaya.git
+  <pre><code>git clone https://github.com/athoth-npm/yemaya.git
 cd yemaya
 pip install -e .</code></pre>
   <p>Tu as alors une commande <code>yemaya</code> sur ton <code>PATH</code>. Le maitre de build <code>Make/</code> est un <strong>repo standalone</strong> (<code>yemaya-make</code> — clone-le <strong>en <code>Make/</code></strong>, source de verite unique) que tu clones où tu veux — il compile du C/C++ avec ou sans yemaya. yemaya le référence dans cet ordre : variable d'environnement <code>YEMAYA_MAKE_HOME</code>, puis <code>[make] home</code> dans la config globale (écrite une fois par les installateurs du repo Make (<code>install.sh</code>/<code>install.bat</code>, ou <code>pip install yemaya-make</code> + <code>yemaya-make install</code>)), puis <code>MAKE_CMD</code> (si tu as sourcé <code>Make/setup</code>) ; chaque build le copie dans son scratch (c'est ainsi que tournent les exemples). Sans pip : <code>PYTHONPATH=/chemin/vers/yemaya python3 -m yemaya &lt;commande&gt; --project &lt;nom&gt;</code>.</p>

@@ -56,13 +56,13 @@ pip install yemaya
 # add the LLM loop component (the `run` command):
 pip install "yemaya[agents]"
 # or, straight from a git remote:
-pip install "git+https://github.com/<you>/yemaya.git"
+pip install "git+https://github.com/athoth-npm/yemaya.git"
 ```
 
 ### From a local checkout (editable)
 
 ```bash
-git clone https://github.com/<you>/yemaya.git
+git clone https://github.com/athoth-npm/yemaya.git
 cd yemaya
 pip install -e .
 ```
